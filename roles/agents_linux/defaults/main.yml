@@ -50,8 +50,11 @@ atelier_vllm_api_key: ""
 vllm_max_context: 131072
 
 # GLM Spark context advertised by the LAN-direct client provider. Must not
-# exceed /v1/models max_model_len; see roles/vllm/README.md.
-agents_linux_glm_context: 950272
+# exceed /v1/models max_model_len; see roles/vllm/README.md. All requests
+# share one GPU KV pool of about 900K tokens, so two sessions above about 450K evict each
+# other's prefix cache and re-prefill on every turn. 400K keeps two capped
+# sessions, with their output limits, inside the pool.
+agents_linux_glm_context: 400000
 
 # Komodo MCP — read-only agent access to Komodo. The agent-ro identity's
 # permissions come from the agent-readonly group declared in
