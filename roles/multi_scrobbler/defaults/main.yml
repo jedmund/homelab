@@ -7,7 +7,5 @@ config_base: "{{ docker_base_path }}/{{ stack_name }}"
 multi_scrobbler_image: foxxmd/multi-scrobbler:0.19.2
 multi_scrobbler_port: 9078
 multi_scrobbler_base_url: "https://scrobble.atelier.house"
-# musicbrainz_web_port matches the port published by the musicbrainz role on
-# the shared Docker network. Multi-Scrobbler resolves http://musicbrainz:<port>
-# directly without going through Traefik.
-musicbrainz_web_port: 5000
+# MusicBrainz runs on another host; musicbrainz_url in
+# group_vars/compute_servers/common.yml points at its published LAN port.

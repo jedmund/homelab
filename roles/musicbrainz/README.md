@@ -1,8 +1,17 @@
 # musicbrainz
 
 Self-hosted MusicBrainz mirror via the official `metabrainz/musicbrainz-docker`
-project. Used by `multi-scrobbler` for unrestricted MB API access (no rate
-limits, ~10ms latency vs ~600ms against musicbrainz.org).
+project, running on `ryzen`. Used by `multi-scrobbler` and Stereo on `nuc-mini`
+for unrestricted MB API access (no rate limits, ~10ms latency vs ~600ms against
+musicbrainz.org).
+
+Upstream publishes the web service on `musicbrainz_web_port` (5000) on every
+host interface. Clients use `musicbrainz_url` from
+[group_vars/compute_servers/common.yml](../../group_vars/compute_servers/common.yml),
+which follows the `musicbrainz` inventory group. Traefik on `nuc-mini` routes
+`musicbrainz.atelier.house` there behind TinyAuth through a file route in
+[services-data.yml.j2](../traefik/templates/traefik/dynamic/services-data.yml.j2).
+The published port bypasses UFW, so any LAN client can query the API.
 
 Current recovery and maintenance work is tracked in the
 [MusicBrainz roadmap](../../docs/musicbrainz-roadmap.md).
@@ -17,7 +26,7 @@ configured release.
 The role clones the upstream repo to `/opt/docker/musicbrainz/upstream/` and
 drops customizations under `local/`:
 
-- `local/compose/atelier.yml` — Traefik labels + network attachment
+- `local/compose/atelier.yml` — indexer restart policy, replication wrapper mount, and logging
 - `local/secrets/metabrainz_access_token` — replication token (vault)
 - `local/secrets/musicbrainz_healthchecks_url` — replication dead-man URL (vault)
 - `local/replication-check.sh` and `local/replication.cron` — monitored replication
@@ -76,7 +85,7 @@ After the role completes its first deploy, the stack is up but the database is
 empty. Run the upstream import procedure:
 
 ```sh
-ssh nuc-mini
+ssh ryzen
 cd /opt/docker/musicbrainz/upstream
 docker compose build                           # ~10 min
 tmux new -s mbimport
@@ -92,13 +101,13 @@ inside a one-shot container — safe to detach via tmux.
 ## Verification
 
 ```sh
-# From nuc-mini
+# On ryzen
 curl -fsS 'http://localhost:5000/ws/2/recording/?query=artist:cornelius&fmt=json' | jq '.count'
 # Expect: > 0
 
-# From multi-scrobbler container
+# On nuc-mini, from the multi-scrobbler container (musicbrainz_url's address)
 docker exec multi-scrobbler curl -fsS \
-  'http://musicbrainz:5000/ws/2/recording/?query=artist:cornelius&fmt=json' | jq '.count'
+  'http://192.168.1.9:5000/ws/2/recording/?query=artist:cornelius&fmt=json' | jq '.count'
 ```
 
 ## Replication
@@ -417,10 +426,9 @@ schema 31; repair the migration or prepare a rollback PR before resuming them.
 
 ## Notes
 
-- The upstream services (`db`, `search`, `mq`, `valkey`, `indexer`) keep their
-  upstream default network and are not exposed externally. Only `musicbrainz`
-  joins `proxy` (Traefik) and `shared` (multi-scrobbler ingress + outbound to
-  metabrainz.org for replication).
+- All services keep the upstream default network, which permits the outbound
+  replication requests to metabrainz.org. Only `musicbrainz` publishes a host
+  port; `db`, `search`, `mq`, `valkey`, and `indexer` are not exposed.
 - DB credentials are upstream defaults (`musicbrainz/musicbrainz`) — the DB is
   on an internal-only docker network and is never reachable from the host or
   other stacks, so this is acceptable.

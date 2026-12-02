@@ -1,8 +1,8 @@
 # {{ ansible_managed }}
-# Atelier overlay: add proxy + shared networks and Traefik labels to the
-# upstream `musicbrainz` service so it's reachable at {{ musicbrainz_domain }}
-# behind TinyAuth, and reachable from multi-scrobbler over `shared` at
-# http://musicbrainz:{{ musicbrainz_web_port }}.
+# Atelier overlay. Upstream publishes the web service on
+# {{ musicbrainz_web_port }}; clients on other hosts use musicbrainz_url
+# (group_vars), and Traefik on the gateway host routes {{ musicbrainz_domain }}
+# here behind TinyAuth through a file route (roles/traefik services-data.yml).
 
 services:
   # Upstream gives every service `restart: unless-stopped` except `indexer`,
@@ -18,30 +18,11 @@ services:
       # Replication wrapper invoked by local/replication.cron. Mounted rather
       # than baked into the image so it stays Ansible-managed.
       - ./local/replication-check.sh:/local/replication-check.sh:ro
-    networks:
-      - default
-      - proxy
-      - shared
-    labels:
-      traefik.enable: "true"
-      traefik.http.routers.musicbrainz.rule: "Host(`{{ musicbrainz_domain }}`)"
-      traefik.http.routers.musicbrainz.entrypoints: "websecure"
-      traefik.http.routers.musicbrainz.tls.certresolver: "letsencrypt"
-      traefik.http.services.musicbrainz.loadbalancer.server.port: "{{ musicbrainz_web_port }}"
-      traefik.http.routers.musicbrainz.middlewares: "tinyauth@file"
     logging:
       driver: {{ logging_driver }}
       options:
         max-size: {{ logging_max_size }}
         max-file: {{ logging_max_file }}
-
-networks:
-  proxy:
-    name: {{ proxy_network }}
-    external: true
-  shared:
-    name: {{ shared_network }}
-    external: true
 
 secrets:
   musicbrainz_healthchecks_url:

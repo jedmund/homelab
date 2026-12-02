@@ -1,13 +1,17 @@
 # Valhalla
 
-Shared internal service on `nuc-mini`, managed as the `valhalla` Compose project
-in `/opt/docker/valhalla`. No host ports or Traefik routes are published. Clients
-on `backend-internal` reach `valhalla` through Docker DNS.
+Shared internal service on `ryzen`, managed as the `valhalla` Compose project
+in `/opt/docker/valhalla`. It publishes `valhalla_host_port` (8002) on the host's
+LAN address; there is no Traefik route or public hostname. Kizuna on `nuc-mini`
+uses `valhalla_url` from
+[group_vars/compute_servers/common.yml](../../group_vars/compute_servers/common.yml),
+which follows the `valhalla` inventory group. The published port bypasses UFW,
+so any LAN client can reach it.
 
 ## Deployment
 
-The shared endpoint is `http://valhalla:8002`. The `kizuna-router` network alias
-keeps existing Kizuna URLs working. The image, US/Japan tiles, runtime user,
+The container keeps the `kizuna-router` alias on `backend-internal` for clients
+on the same host. The image, US/Japan tiles, runtime user,
 thread count, and cache limit are preserved from the Kizuna deployment.
 
 Deploy from the repository root after preparing all three dataset files:
@@ -61,7 +65,7 @@ separate change.
 
 ### Build or refresh the tiles
 
-Build the tiles on max, then copy them to nuc-mini. Refresh when map data is
+Build the tiles on max, then copy them to ryzen. Refresh when map data is
 noticeably stale or after a Valhalla upgrade that changes the tile format
 (read the release notes).
 
@@ -109,19 +113,19 @@ extracts with duplicate OSM IDs, and these two do not overlap. The admin
    ```
 
 3. From a workstation that can reach both hosts, copy the files to a staging
-   directory on nuc-mini and give them to the runtime user:
+   directory on ryzen and give them to the runtime user:
 
    ```sh
    ssh -p 6768 justin@192.168.1.100 \
        'tar -C ~/valhalla-build/out -cf - \
           valhalla_tiles.tar admins.sqlite timezones.sqlite' \
-     | ssh -p 6895 justin@192.168.1.6 \
+     | ssh justin@192.168.1.9 \
        'sudo mkdir -p /srv/kizuna-router/staging &&
         sudo tar -C /srv/kizuna-router/staging -xf - &&
         sudo chown -R 977:988 /srv/kizuna-router/staging'
    ```
 
-   On nuc-mini, swap the files into place. The router is stopped only for
+   On ryzen, swap the files into place. The router is stopped only for
    the rename:
 
    ```sh
@@ -141,9 +145,16 @@ extracts with duplicate OSM IDs, and these two do not overlap. The admin
 
 ### Verify the router
 
+On ryzen:
+
 ```sh
 docker inspect --format '{{.State.Health.Status}}' valhalla
+```
+
+On nuc-mini:
+
+```sh
 docker exec kizuna-api sh -c 'test -n "$WIDGET_ROUTER_URL"'
 docker exec kizuna-worker sh -c 'test -n "$WIDGET_ROUTER_URL"'
-docker exec kizuna-api curl --fail --silent http://valhalla:8002/status
+docker exec kizuna-api sh -c 'curl --fail --silent "$WIDGET_ROUTER_URL/status"'
 ```

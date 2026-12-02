@@ -28,3 +28,24 @@ shared_network: shared-network
 # through Traefik. Kept separate from shared_network to keep job
 # containers (arbitrary user code) off the network used by other stacks.
 cibuild_network: cibuild-network
+
+# Shared data services. MusicBrainz, Photon, Valhalla, and Protomaps hold
+# large downloaded or replicated datasets and run on a different host from
+# their clients, so clients reach them on published LAN ports rather than by
+# Docker DNS. Each address follows the service's inventory group. Published
+# ports bypass UFW, so anything on the LAN can reach them; they serve public
+# data and have no authentication of their own.
+musicbrainz_web_port: 5000
+photon_host_port: 2322
+valhalla_host_port: 8002
+protomaps_host_port: 8070
+# The fallback keeps template rendering working without an inventory, where
+# `groups` itself is undefined (tests render this file with plain Jinja).
+musicbrainz_server_ip: "{{ hostvars[groups['musicbrainz'][0]].ansible_host if 'musicbrainz' in (groups | default({})) else '127.0.0.1' }}"
+photon_server_ip: "{{ hostvars[groups['photon'][0]].ansible_host if 'photon' in (groups | default({})) else '127.0.0.1' }}"
+valhalla_server_ip: "{{ hostvars[groups['valhalla'][0]].ansible_host if 'valhalla' in (groups | default({})) else '127.0.0.1' }}"
+protomaps_server_ip: "{{ hostvars[groups['protomaps'][0]].ansible_host if 'protomaps' in (groups | default({})) else '127.0.0.1' }}"
+musicbrainz_url: "http://{{ musicbrainz_server_ip }}:{{ musicbrainz_web_port }}"
+photon_url: "http://{{ photon_server_ip }}:{{ photon_host_port }}"
+valhalla_url: "http://{{ valhalla_server_ip }}:{{ valhalla_host_port }}"
+protomaps_url: "http://{{ protomaps_server_ip }}:{{ protomaps_host_port }}"

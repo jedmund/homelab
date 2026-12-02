@@ -13,12 +13,12 @@ make -C deploy photon
 make -C deploy dawarich
 ```
 
-`dawarich_photon_api_host` defaults to `photon:2322` and
-`dawarich_photon_api_use_https` to `false`. Both web and Sidekiq receive these
-through the shared environment file. The old `dawarich-photon` hostname remains
-an alias on `shared-network`, so existing containers do not need restarting
-during the geocoder consolidation. The app no longer owns the geocoder service
-or declares its volume.
+`dawarich_photon_api_host` defaults to Photon's LAN address and
+`photon_host_port` from
+[group_vars/compute_servers/common.yml](../../group_vars/compute_servers/common.yml),
+following the `photon` inventory group, and `dawarich_photon_api_use_https` to
+`false`. Both web and Sidekiq receive these through the shared environment file.
+The app does not own the geocoder service or declare its volume.
 
 The worldwide `dawarich-photon-data` volume remains intact and is external to
 Photon's Compose lifecycle. Follow the [consolidation procedure](../photon/README.md#consolidating-the-regional-and-worldwide-instances)

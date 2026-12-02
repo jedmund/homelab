@@ -296,14 +296,16 @@ PlaceMap address lookup uses the shared [Photon](../photon/README.md) stack;
 walking routes use [Valhalla](../valhalla/README.md). Deploy both before Kizuna.
 They have independent Compose projects and Komodo Stack resources.
 
-`kizuna_geocoder_url` defaults to `http://photon:2322` and
-`kizuna_router_url` to `http://valhalla:8002`. Blank URLs disable the respective
-feature: places render without map pins, or routes use straight-line estimates.
-The API and workers share these settings through `WIDGET_GEOCODER_URL` and
-`WIDGET_ROUTER_URL`. Both endpoints are private on `backend-internal`.
+`kizuna_geocoder_url` defaults to `photon_url` and `kizuna_router_url` to
+`valhalla_url`, both from
+[group_vars/compute_servers/common.yml](../../group_vars/compute_servers/common.yml).
+Both services run on `ryzen` and publish LAN ports; the URLs follow their
+inventory groups. Blank URLs disable the respective feature: places render
+without map pins, or routes use straight-line estimates. The API and workers
+share these settings through `WIDGET_GEOCODER_URL` and `WIDGET_ROUTER_URL`, and
+reach them through `proxy-network`, which permits egress.
 
-The shared services retain `kizuna-geocoder` and `kizuna-router` as network
-aliases for existing clients. Photon shares the worldwide `dawarich-photon-data`
+Photon shares the worldwide `dawarich-photon-data`
 volume with Dawarich's client; Valhalla retains its US/Japan routing data at
 `/srv/kizuna-router`. See the [Photon runbook](../photon/README.md) for the
 consolidation procedure and data refresh requirements.

@@ -50,8 +50,8 @@ kizuna_widget_compiler_image_tag: latest
 kizuna_widget_compiler_secret: "{{ vault_kizuna_widget_compiler_secret | default('') }}"
 
 # Shared internal geo services. Blank URLs disable the corresponding widget feature.
-kizuna_geocoder_url: http://photon:2322
-kizuna_router_url: http://valhalla:8002
+kizuna_geocoder_url: "{{ photon_url }}"
+kizuna_router_url: "{{ valhalla_url }}"
 
 # Registry auth. Use a single GitLab deploy token scoped to
 # `read_registry` at the kizuna group level so one credential covers

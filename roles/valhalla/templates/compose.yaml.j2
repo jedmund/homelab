@@ -27,9 +27,15 @@ services:
         > /tmp/valhalla.json;
         exec valhalla_service /tmp/valhalla.json {{ valhalla_threads }}
     restart: {{ restart_policy }}
+    # Clients run on other hosts and use valhalla_url (group_vars). There is
+    # no Traefik route or public hostname.
+    ports:
+      - "{{ valhalla_host_port }}:8002"
     networks:
-      # backend only: Valhalla serves local tiles and makes no outbound
-      # calls. NOT fronted by Traefik — no public route.
+      # Docker publishes no ports for a container attached only to internal
+      # networks, so the project's default bridge carries the host port.
+      # Valhalla serves local tiles and makes no outbound calls.
+      default: {}
       backend:
         aliases:
           - kizuna-router

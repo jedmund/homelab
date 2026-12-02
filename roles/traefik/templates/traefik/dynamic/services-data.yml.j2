@@ -1,0 +1,40 @@
+# {{ ansible_managed }}
+# Shared data services on another host. The URLs come from
+# group_vars/compute_servers/common.yml and follow each service's inventory
+# group. Hostnames are hardcoded here because the service roles' domain
+# variables are not in scope from the traefik role.
+http:
+  routers:
+    # MusicBrainz mirror - musicbrainz.{{ traefik_domain }}. TinyAuth gates
+    # the web UI; LAN clients use the published port directly.
+    musicbrainz:
+      rule: "Host(`musicbrainz.{{ traefik_domain }}`)"
+      service: musicbrainz
+      middlewares:
+        - tinyauth@file
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: letsencrypt
+
+    # Protomaps basemap - maps.{{ traefik_domain }}. Public and
+    # unauthenticated: MapLibre fetches tiles cross-origin without
+    # credentials, so forward auth would block every request. No compress
+    # middleware; range responses must be served as stored.
+    protomaps:
+      rule: "Host(`maps.{{ traefik_domain }}`)"
+      service: protomaps
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: letsencrypt
+
+  services:
+    musicbrainz:
+      loadBalancer:
+        servers:
+          - url: "{{ musicbrainz_url }}"
+    protomaps:
+      loadBalancer:
+        servers:
+          - url: "{{ protomaps_url }}"
