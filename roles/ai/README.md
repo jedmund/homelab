@@ -47,9 +47,23 @@ port before retiring the rules, unit, and Docker drop-in. Do not flush the
 host ruleset or restart Docker to test this on a live host.
 
 Child llama.cpp servers listen only on `127.0.0.1` inside the llama-swap
-container and restrict CORS to localhost. CORS applies to browser clients.
-Network filtering controls access to the published llama-swap API.
-Open WebUI's saved connections do not need to change.
+container. Their `--cors-origins` allowlist includes the published LAN API
+address and `ai_llama_server_extra_origins` (the `ai.atelier.house` and
+`models.atelier.house` HTTPS origins by default). llama.cpp also validates
+the forwarded `Host` header on loopback connections, including requests from
+terminal clients. Using only `localhost` rejects the LAN host forwarded by
+llama-swap with `Cross-origin request not allowed (see --cors-origins)`.
+The explicit origins allow the intended proxy requests while rejecting
+unrelated browser origins. Network filtering controls access to the published
+llama-swap API. Open WebUI's saved connections do not need to change.
+
+GLM uses the separate vLLM endpoint and is unaffected by this llama.cpp check.
+Apply this configuration change using the cached-image deployment below;
+it recreates the AI services and unloads resident llama.cpp models. After
+deployment, verify both an authenticated chat through Open WebUI and direct
+LAN requests without a `Host` override. Verify a request with an unrelated
+`Origin` still returns 403. A healthy llama-swap `/health` response alone
+does not exercise a child model's Host or origin checks.
 
 Keep router/NAT forwarding for port 11434 disabled. Use the authenticated
 Open WebUI endpoint or the administrative SSH tunnel described below for

@@ -44,7 +44,21 @@ class AIAccessTests(unittest.TestCase):
                 for model in document['models'].values():
                     command = shlex.split(model['cmd'])
                     self.assertEqual(command[command.index('--host') + 1], '127.0.0.1')
-                    self.assertEqual(command[command.index('--cors-origins') + 1], 'localhost')
+                    self.assertEqual(command[command.index('--cors-origins') + 1].split(','),
+                                     ['http://192.0.2.100:11434', 'https://ai.atelier.house',
+                                      'https://models.atelier.house'])
+
+    def test_cors_tracks_published_address_and_extra_origins(self):
+        for origins in ([], ['https://chat.example.test']):
+            with self.subTest(origins=origins):
+                document = yaml.safe_load(render('config/llama-swap.yaml.j2',
+                                                 ai_llama_swap_bind_address='192.0.2.7',
+                                                 llama_swap_port=18134,
+                                                 ai_llama_server_extra_origins=origins))
+                for model in document['models'].values():
+                    command = shlex.split(model['cmd'])
+                    self.assertEqual(command[command.index('--cors-origins') + 1].split(','),
+                                     ['http://192.0.2.7:18134'] + origins)
 
     def test_openjev_has_vision_without_sharing_the_chat_swap_slot(self):
         for mode in ('split', 'shared'):

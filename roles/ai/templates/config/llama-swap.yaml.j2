@@ -7,6 +7,8 @@
                         + ai_models | selectattr('requires_mode', 'defined')
                                     | selectattr('requires_mode', 'equalto', ai_gpu_mode)
                                     | list %}
+{% set ai_llama_server_origins = ['http://' ~ ai_llama_swap_bind_address ~ ':' ~ llama_swap_port]
+                                 + ai_llama_server_extra_origins %}
 healthCheckTimeout: {{ llama_swap_health_check_timeout }}
 logLevel: {{ llama_swap_log_level }}
 logToStdout: "both"
@@ -14,7 +16,7 @@ logToStdout: "both"
 models:
 {% for model in ai_models_active %}
   {{ model.name }}:
-    cmd: llama-server --port ${PORT} --model /models/{{ model.file }} {{ model.args | trim }} --host 127.0.0.1 --cors-origins localhost
+    cmd: llama-server --port ${PORT} --model /models/{{ model.file }} {{ model.args | trim }} --host 127.0.0.1 --cors-origins {{ ai_llama_server_origins | join(',') | to_json }}
     ttl: {{ model.ttl | default(ai_model_default_ttl) }}
 {% if model.aliases is defined %}
     aliases:
