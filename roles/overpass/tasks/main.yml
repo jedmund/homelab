@@ -1,0 +1,51 @@
+---
+# The database is built on max by files/overpass_build.sh and copied here.
+
+- name: Create Overpass directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group | default(omit) }}"
+    mode: '0755'
+  loop:
+    - path: "{{ config_base }}"
+      owner: "{{ ansible_user }}"
+    - path: "{{ overpass_data_path }}"
+      owner: "{{ overpass_uid }}"
+      group: "{{ overpass_gid }}"
+
+- name: Check for the Overpass database
+  ansible.builtin.stat:
+    path: "{{ overpass_data_path }}/init_done"
+    get_checksum: false
+  register: overpass_database
+
+# Without init_done the image would start cloning the whole planet.
+- name: Report a missing Overpass database
+  ansible.builtin.debug:
+    msg: >-
+      Overpass was not deployed because {{ overpass_data_path }} has no
+      database. Build it on max and copy it to {{ inventory_hostname }}; see
+      roles/overpass/README.md.
+  when: not overpass_database.stat.exists
+
+- name: Deploy compose file
+  ansible.builtin.template:
+    src: compose.yaml.j2
+    dest: "{{ config_base }}/compose.yaml"
+    owner: "{{ ansible_user }}"
+    mode: '0644'
+  when: overpass_database.stat.exists
+
+- name: Deploy Overpass stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ config_base }}"
+    state: present
+    remove_orphans: true
+    pull: "{{ docker_pull_policy | default('missing') }}"
+    recreate: auto
+    wait: true
+    wait_timeout: 180
+  register: compose_result
+  when: overpass_database.stat.exists

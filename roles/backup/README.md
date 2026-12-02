@@ -96,6 +96,7 @@ Read `borg_exclude_patterns` for the exact list before relying on coverage.
 
 The shared data services ([MusicBrainz](../musicbrainz/README.md),
 [Photon](../photon/README.md), [Valhalla](../valhalla/README.md),
+[Overpass](../overpass/README.md),
 [Protomaps](../protomaps/README.md), and [Kiwix](../kiwix/README.md)) run on `ryzen`, which is not in the
 `backup` group. Neither their datasets nor their deployment files are backed
 up. Each is rebuilt from upstream sources using its runbook.

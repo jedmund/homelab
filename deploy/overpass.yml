@@ -1,0 +1,6 @@
+---
+- name: Deploy overpass stack
+  hosts: overpass
+  become: true
+  roles:
+    - overpass

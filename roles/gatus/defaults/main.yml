@@ -240,6 +240,11 @@ gatus_endpoints:
     url: "https://maps.atelier.house/healthz"
     status: 200
     description: "Protomaps healthz is failing — the basemap server is unhealthy (its archive endpoint is deliberately not probed)."
+  - name: Overpass
+    group: apps
+    url: "{{ overpass_url }}/api/interpreter?data=%5Bout:json%5D;node(1);out;"
+    status: 200
+    description: "Overpass is not answering queries — OpenStreetMap feature lookups are down."
   - name: Kiwix
     group: apps
     url: "https://wiki.atelier.house/"
