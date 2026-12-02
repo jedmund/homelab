@@ -27,7 +27,7 @@ Assignments are defined in [inventory/hosts.yml](inventory/hosts.yml).
 | `max` | GPU inference, Linux CI runner, emulator streaming, Komodo Periphery |
 | `mac-mini` | Native macOS runner, Paseo daemon, monitoring, Komodo Periphery |
 | `gaming-pc` | CachyOS desktop: Beszel agent and Komodo Periphery only |
-| `ryzen` | Ubuntu Server: Linux prerequisites, Netdata, and Beszel agent; no stacks assigned |
+| `ryzen` | Ubuntu Server: Beszel agent and Komodo Periphery |
 | `dokploy-vm` | Dokploy guest, provisioned separately through `dokploy_host` |
 
 `mac-mini` belongs to `compute_servers` but skips Linux Docker prerequisites.

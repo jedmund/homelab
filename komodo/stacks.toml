@@ -186,6 +186,18 @@ auto_update = false
 send_alerts = false
 
 [[stack]]
+name = "infra-periphery-ryzen"
+description = "Komodo Periphery agent on ryzen"
+tags = ["homelab", "ansible", "ryzen", "infrastructure", "update-monitor"]
+[stack.config]
+server = "Ryzen"
+files_on_host = true
+run_directory = "/opt/docker/infra-periphery"
+file_paths = ["compose.yaml"]
+poll_for_updates = false
+auto_update = false
+
+[[stack]]
 name = "beszel"
 description = "Beszel monitoring hub"
 tags = ["homelab", "ansible", "nuc-mini", "monitoring", "update-monitor"]
@@ -837,6 +849,18 @@ description = "Beszel Docker agent on max"
 tags = ["homelab", "ansible", "max", "monitoring", "update-monitor"]
 [stack.config]
 server = "Workstation"
+files_on_host = true
+run_directory = "/opt/docker/beszel-agent"
+file_paths = ["compose.yaml"]
+poll_for_updates = false
+auto_update = false
+
+[[stack]]
+name = "beszel-agent-ryzen"
+description = "Beszel Docker agent on ryzen"
+tags = ["homelab", "ansible", "ryzen", "monitoring", "update-monitor"]
+[stack.config]
+server = "Ryzen"
 files_on_host = true
 run_directory = "/opt/docker/beszel-agent"
 file_paths = ["compose.yaml"]
