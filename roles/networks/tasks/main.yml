@@ -24,8 +24,6 @@
       driver: bridge
     - name: "{{ cibuild_network }}"
       driver: bridge
-    - name: "{{ vpn_network | default('vpn-network') }}"
-      driver: bridge
 
 - name: Create Minecraft networks on assigned hosts
   community.docker.docker_network:

@@ -73,7 +73,7 @@ class GuardedRecreation(unittest.TestCase):
     def setUp(self):
         self.id = uuid.uuid4().hex[:12]
         self.proxy = f'nettest-{self.id}-proxy'
-        self.others = {key: f'nettest-{self.id}-{key}' for key in ('backend', 'shared', 'cibuild', 'vpn', 'internal')}
+        self.others = {key: f'nettest-{self.id}-{key}' for key in ('backend', 'shared', 'cibuild', 'internal')}
         self.temp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.temp, True)
         self.addCleanup(self.cleanup)
@@ -106,7 +106,6 @@ class GuardedRecreation(unittest.TestCase):
             'backend_network': self.others['backend'],
             'shared_network': self.others['shared'],
             'cibuild_network': self.others['cibuild'],
-            'vpn_network': self.others['vpn'],
             'networks_snapshot_dir': str(self.temp / 'snapshots'),
             'networks_proxy_restart': restart or [],
             'ansible_python_interpreter': sys.executable,
