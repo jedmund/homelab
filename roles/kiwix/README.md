@@ -6,7 +6,7 @@ read-only and publishes `kiwix_host_port` (8090).
 
 | Client | URL | Authentication |
 | --- | --- | --- |
-| Browser | `https://wiki.atelier.house` | TinyAuth |
+| Browser | `https://wiki.atelier.house` | TinyAuth, any PocketID account |
 | LAN services | `kiwix_url` from [group_vars](../../group_vars/compute_servers/common.yml) | None |
 
 The published port bypasses UFW, so any LAN client can reach it. The archives
