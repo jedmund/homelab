@@ -56,6 +56,45 @@ The role sets the guest and Dokploy's own containers (`dokploy`, `dokploy-postgr
 PostgreSQL's own `timezone` setting stays UTC because Dokploy's timestamp columns
 have no zone. Deployed applications set their own `TZ`.
 
+## Backups and the ephemeral disk
+
+The `dokploy_host` role dumps the guest's system disk nightly at 01:00 to
+`/var/backup/dokploy` on `nuc-mini`, and Borgmatic archives those dumps. Every
+file on the system disk is included, including Dokploy application bind mounts.
+
+Data that must not be backed up goes on a second virtual disk,
+`/var/lib/libvirt/images/dokploy-ephemeral.qcow2`. The dump skips it, and its
+path is outside the Borgmatic sources. This role formats it once and mounts it
+at `/srv/ephemeral` with `nofail`. A guest restored from a dump boots without
+it; run both playbooks again to attach and mount a new, empty disk.
+
+Both disks use `discard=unmap`, so guest `fstrim` releases freed blocks and
+deleted files leave the dump. Discard on an existing system disk takes effect
+at the next cold boot, which the nightly dump performs. The weekly
+`fstrim.timer` then trims the disk; run `sudo fstrim -av` in the guest after
+that boot to trim it immediately. Confirm with `qemu-img info` on the host.
+
+To set up the disk for an existing guest:
+
+```sh
+make deploy-dokploy-host
+make deploy-tags TAGS=ephemeral_disk PLAYBOOK=deploy/dokploy.yml
+```
+
+Dokploy stores application mounts in its own database, so repoint each
+application in the Dokploy UI. StreamSync downloads YouTube videos that expire
+after 24 hours and has no settings worth keeping, so its whole data directory
+lives on the ephemeral disk:
+
+1. Stop the StreamSync service in Dokploy.
+2. In the guest, run `sudo mkdir -p /srv/ephemeral/streamsync` and copy the
+   current data if wanted:
+   `sudo cp -a /etc/dokploy/applications/streamsync-streamsync-w7dzdq/files/streamsync/. /srv/ephemeral/streamsync/`.
+3. In the application's **Advanced > Volumes** settings, change the bind
+   mount's host path to `/srv/ephemeral/streamsync`. Keep the mount path `/data`.
+4. Redeploy and confirm `docker inspect` shows the new source.
+5. Remove the old directory so the next dump no longer contains it.
+
 From the repository root, when deployment is authorized:
 
 ```sh

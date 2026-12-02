@@ -82,7 +82,7 @@ and HuggingHack. Native hooks also dump RomM's MariaDB and Komodo's MongoDB.
 | Obsidian LiveSync CouchDB | Custom pre-create dump script |
 | Selected SQLite databases | Custom pre-create script; see consistency limits below |
 | `/opt/docker` | File-level backup, subject to exclusions |
-| `/var/backup/dokploy` | VM dump artifacts produced by the Dokploy host role |
+| `/var/backup/dokploy` | VM system-disk dumps produced by the Dokploy host role; the guest's [ephemeral disk](../dokploy/README.md#backups-and-the-ephemeral-disk) is excluded |
 | `karakeep-data` | Read-only named-volume mount |
 | Kizuna and Kaneo Garage metadata | Read-only named-volume mounts, including their periodic metadata snapshots |
 
