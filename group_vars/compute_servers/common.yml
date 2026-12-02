@@ -39,11 +39,12 @@ musicbrainz_web_port: 5000
 photon_host_port: 2322
 valhalla_host_port: 8002
 protomaps_host_port: 8070
-# The fallback keeps template rendering working without an inventory.
-musicbrainz_server_ip: "{{ hostvars[(groups['musicbrainz'] | default(['']))[0]].ansible_host | default('127.0.0.1') }}"
-photon_server_ip: "{{ hostvars[(groups['photon'] | default(['']))[0]].ansible_host | default('127.0.0.1') }}"
-valhalla_server_ip: "{{ hostvars[(groups['valhalla'] | default(['']))[0]].ansible_host | default('127.0.0.1') }}"
-protomaps_server_ip: "{{ hostvars[(groups['protomaps'] | default(['']))[0]].ansible_host | default('127.0.0.1') }}"
+# The fallback keeps template rendering working without an inventory, where
+# `groups` itself is undefined (tests render this file with plain Jinja).
+musicbrainz_server_ip: "{{ hostvars[groups['musicbrainz'][0]].ansible_host if 'musicbrainz' in (groups | default({})) else '127.0.0.1' }}"
+photon_server_ip: "{{ hostvars[groups['photon'][0]].ansible_host if 'photon' in (groups | default({})) else '127.0.0.1' }}"
+valhalla_server_ip: "{{ hostvars[groups['valhalla'][0]].ansible_host if 'valhalla' in (groups | default({})) else '127.0.0.1' }}"
+protomaps_server_ip: "{{ hostvars[groups['protomaps'][0]].ansible_host if 'protomaps' in (groups | default({})) else '127.0.0.1' }}"
 musicbrainz_url: "http://{{ musicbrainz_server_ip }}:{{ musicbrainz_web_port }}"
 photon_url: "http://{{ photon_server_ip }}:{{ photon_host_port }}"
 valhalla_url: "http://{{ valhalla_server_ip }}:{{ valhalla_host_port }}"
