@@ -39,9 +39,9 @@ launch includes its existing OpenSearch settings with the shared role's explicit
 2 GB heap. OpenSearch also uses the host page cache. Monitor lookup latency,
 heap pressure, and container memory when changing coverage or query volume.
 
-`dawarich-photon-data` is not included in Borg's named-volume sources. It is a
-rebuildable index, not user-authored data. Deployment configuration under
-`/opt/docker/photon` is backed up. See [Backup](../backup/README.md).
+Nothing on `ryzen` is backed up, including `dawarich-photon-data` and
+`/opt/docker/photon`. The volume is a rebuildable index, not user-authored data.
+See [Backup](../backup/README.md).
 
 ## Consolidating the regional and worldwide instances
 

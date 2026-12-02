@@ -42,8 +42,8 @@ runs it as the shared runtime user (`puid`/`pgid`). On every start, the
 container generates its configuration with the image's
 `valhalla_build_config`, so the configuration matches the Valhalla version,
 then serves `valhalla_tiles.tar` from `/srv/kizuna-router`, mounted read-only.
-The directory is outside `/opt/docker`, so Borg does not back it up; it is
-rebuilt from the upstream extracts. The role stops before deploying if the
+Nothing on `ryzen` is backed up (see [Backup](../backup/README.md)); the
+directory is rebuilt from the upstream extracts. The role stops before deploying if the
 tile archive is missing.
 
 Valhalla was chosen over GraphHopper and OSRM because it reads the tile
