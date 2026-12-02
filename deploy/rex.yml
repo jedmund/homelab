@@ -1,0 +1,7 @@
+---
+# Rex server on every Linux host. mac-mini runs the server in Rex for Mac.
+- name: Install Rex server
+  hosts: rex
+  gather_facts: true
+  roles:
+    - rex

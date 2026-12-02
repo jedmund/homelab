@@ -52,6 +52,10 @@
 - import_playbook: fastfetch.yml
   tags: [fastfetch]
 
+# Host tooling: Rex server on every Linux host
+- import_playbook: rex.yml
+  tags: [rex]
+
 # Gatus uptime and invariant checks (status.atelier.house)
 - import_playbook: gatus.yml
   tags: [monitoring, gatus]
