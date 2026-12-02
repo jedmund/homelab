@@ -104,14 +104,39 @@ are pinned. The API name is `GLM-5.3-Flash` on port `11438`.
 The preset supplies TP2/DCP2, MTP3, four request slots, a 3,072-token prefill
 budget, FP8 KV, and the two-card memory allocation. Context length is selected
 by the runtime from available capacity. Sampling defaults are temperature 1
-and top-p .95, with high reasoning. External caching remains disabled.
+and top-p .95, with high reasoning.
 Its compiler cache is `/opt/docker/vllm/cache/glm53-spark-22f3f98b`.
-On September 21, auto-fitting selected 950,272 context tokens and reported
-953,418 shared KV tokens. Tests covered up to 120K, including four concurrent
-requests. First startup took about 8.7 minutes; a cached restart took 4.7
-minutes. These observations are recorded in the
+On September 21, with GPU-only prefix caching, auto-fitting selected 950,272
+context tokens and reported 953,418 shared KV tokens. Tests covered up to 120K,
+including four concurrent requests. First startup took about 8.7 minutes; a
+cached restart took 4.7 minutes. These observations are recorded in the
 [GLM setup report](../../docs/inference-glm-setup-2026-09-21.md).
 See the [upstream two-card recipe](https://github.com/local-inference-lab/rtx6kpro/blob/master/models/glm-5.3-flash-spark-tp2.md).
+
+### Prefix cache
+
+All requests share one GPU KV pool. When concurrent long conversations exceed
+it, they evict each other's cached prefixes. With GPU-only caching, each turn
+then recomputes the evicted part of its prompt. On November 3, two sessions of
+about 746K and 518K tokens did this and took 90 to 110 seconds per turn.
+
+GLM therefore uses the upstream LMCache setting (`CACHE_MODE=lmcache`). It keeps
+up to 16 GiB of text prefixes in host RAM and 64 GiB on disk under
+`/opt/docker/vllm/cache/glm53-spark-22f3f98b/lmcache`. Evicted prefixes are
+restored instead of recomputed, and the disk tier survives restarts. The cache
+service runs inside the model container on ports 21438 to 21440 and is not
+published. Upstream reports these effects for this checkpoint revision:
+
+- context capacity falls to about 897,000 tokens;
+- image-bearing requests use only the GPU prefix cache;
+- a 520K-token prompt restored in 1.66 seconds instead of 70 seconds;
+- decode throughput is unchanged.
+
+Upstream also reports a startup refusal caused by a stale LMCache RAM arena
+after an unclean exit. If startup fails that way, confirm that no process holds
+the arena before moving it aside. Do not delete cache data to recover. To return
+to GPU-only caching, set `CACHE_MODE: vram`, remove the `LMCACHE_*` variables,
+render the role, and recreate the GLM service.
 
 Download once on `max` using the installed HF CLI. The pinned snapshot is
 about 188 GB; reserve additional space for runtime caches:

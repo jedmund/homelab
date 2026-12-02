@@ -89,7 +89,16 @@ vllm_models:
     extra_env:
       PRESET: glm53-spark-tp2
       PORT: "11438"
-      CACHE_MODE: vram
+      # Upstream's TP2 RAM-plus-disk prefix cache. Evicted text prefixes
+      # restore from host RAM or /cache/lmcache instead of re-prefilling.
+      # The sidecar listens on PORT + 10000 to + 10002 inside the container.
+      CACHE_MODE: lmcache
+      LMCACHE_L1_GB: "16"
+      LMCACHE_L1_INIT_GB: "2"
+      LMCACHE_L2_ENABLED: "1"
+      LMCACHE_L2_GB: "64"
+      LMCACHE_MAX_CPU_WORKERS: "4"
+      LMCACHE_MAX_GPU_WORKERS: "2"
       INSTANTTENSOR_BACKEND: BUFFERED
     # The preset supplies TP2/DCP2, MTP3, four slots and a 3072-token
     # prefill budget. Keep its two-card memory settings together.

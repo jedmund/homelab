@@ -6,10 +6,13 @@ OpenCode uses `~/.config/opencode/opencode.jsonc`; Pi uses
 The role does not manage the Mac's client configuration.
 
 Both clients default to `vllm-max/GLM-5.3-Flash` at
-`http://192.168.1.100:11438/v1`. The model entry advertises 950,272 context
+`http://192.168.1.100:11438/v1`. The model entry advertises 400,000 context
 tokens and a 32,768-token output limit. The context limit must stay at or below
-the live server's `max_model_len`. These are capacity limits, not a guarantee
-that multiple full-context requests fit at once. High reasoning is supplied by
+the live server's `max_model_len`, about 897,000 with the GLM LMCache setting.
+All requests share one GPU KV pool of about 900,000 tokens. Two sessions whose combined context exceeds it evict
+each other's prefix cache, and each turn then re-prefills hundreds of thousands
+of tokens. The 400,000-token cap keeps two capped sessions, with their output
+limits, inside the pool. High reasoning is supplied by
 the server profile; client thinking-level controls are not separately verified.
 
 Start the GLM Spark profile using the [vLLM runbook](../vllm/README.md) before
