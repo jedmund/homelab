@@ -32,7 +32,10 @@ services:
     ports:
       - "{{ valhalla_host_port }}:8002"
     networks:
+      # Docker publishes no ports for a container attached only to internal
+      # networks, so the project's default bridge carries the host port.
       # Valhalla serves local tiles and makes no outbound calls.
+      default: {}
       backend:
         aliases:
           - kizuna-router
