@@ -12,6 +12,12 @@ services:
     restart: unless-stopped
 
   musicbrainz:
+    environment:
+      # Upstream uses MUSICBRAINZ_WEB_SERVER_PORT for both the published host
+      # port and the port in generated page URLs. Browsers reach the UI through
+      # Traefik on 443, and MusicBrainz omits the port from URLs only for 80 or
+      # 443. The .env value still publishes {{ musicbrainz_web_port }} on the host.
+      MUSICBRAINZ_WEB_SERVER_PORT: "443"
     secrets:
       - musicbrainz_healthchecks_url
     volumes:
