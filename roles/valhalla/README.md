@@ -2,10 +2,12 @@
 
 Shared internal service on `ryzen`, managed as the `valhalla` Compose project
 in `/opt/docker/valhalla`. It publishes `valhalla_host_port` (8002) on the host's
-LAN address; there is no Traefik route or public hostname. Kizuna on `nuc-mini`
-uses `valhalla_url` from
+LAN address; there is no Traefik route or public hostname. The URL is
+`valhalla_url` in
 [group_vars/compute_servers/common.yml](../../group_vars/compute_servers/common.yml),
-which follows the `valhalla` inventory group. The published port bypasses UFW,
+which follows the `valhalla` inventory group. Kizuna on `nuc-mini` keeps it in
+its Admin settings (Agent tools, Geo services); change it there when Valhalla
+moves. The published port bypasses UFW,
 so any LAN client can reach it.
 
 ## Deployment
@@ -31,9 +33,8 @@ mount read-only and verify actual routes as well as health.
 
 `valhalla` runs [Valhalla](https://github.com/valhalla/valhalla) to give
 route PlaceMaps walking paths with per-leg distance and time. The API calls
-`POST /route` with `costing: pedestrian`, one attempt with a 5 s timeout; a
-blank `WIDGET_ROUTER_URL` in `templates/env/api.env.j2` disables routing and
-legs fall back to straight-line estimates. The service joins only the
+`POST /route` with `costing: pedestrian`, one attempt with a 5 s timeout. With
+the service unset or disabled in Admin, legs fall back to straight-line estimates. The service joins only the
 internal `backend` network, so it has no egress and no Traefik route.
 
 The image is the official `ghcr.io/valhalla/valhalla`, pinned by tag and
@@ -180,7 +181,6 @@ docker inspect --format '{{.State.Health.Status}}' valhalla
 On nuc-mini:
 
 ```sh
-docker exec kizuna-api sh -c 'test -n "$WIDGET_ROUTER_URL"'
-docker exec kizuna-worker sh -c 'test -n "$WIDGET_ROUTER_URL"'
-docker exec kizuna-api sh -c 'curl --fail --silent "$WIDGET_ROUTER_URL/status"'
+ROUTER=$(docker exec kizuna-api bin/rails runner 'puts GeoService.url_for("router")')
+docker exec kizuna-api curl --fail --silent "$ROUTER/status"
 ```
