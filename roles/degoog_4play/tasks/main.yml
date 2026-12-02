@@ -45,6 +45,24 @@
     cache_valid_time: 3600
     policy_rc_d: 101
 
+# xfce4 recommends LightDM and unity-greeter. LightDM's Xorg races the 4play
+# Xorg for vt7 and the display at boot, and its greeter suspends the host after
+# 20 minutes idle. Prerequisites also mask sleep and boot to multi-user.target.
+- name: Check for the LightDM unit installed with the desktop packages
+  ansible.builtin.stat:
+    path: /usr/lib/systemd/system/lightdm.service
+  register: degoog_4play_lightdm
+
+# lightdm.service has no [Install] section, so `enabled: false` changes
+# nothing and reports a change on every run. Ubuntu starts it through the
+# display-manager.service alias instead; masking blocks every path.
+- name: Keep LightDM off the 4play display
+  ansible.builtin.systemd_service:
+    name: lightdm
+    masked: true
+    state: stopped
+  when: degoog_4play_lightdm.stat.exists
+
 - name: Remove the Firefox Snap from the previous runtime attempt
   community.general.snap:
     name: firefox

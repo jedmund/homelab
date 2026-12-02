@@ -50,6 +50,21 @@ backed output, and Firefox must be running as `degoog-firefox`.
 ## Recovery
 
 If Xorg cannot start, verify the Comet X input is switched to the NUC or plug
-in the HDMI EDID dummy, then rerun the playbook. Do not edit the generated
+in the HDMI EDID dummy, then rerun the playbook.
+
+If `journalctl -u degoog-4play-xorg` repeats `AddScreen/ScreenInit failed` and
+`systemctl is-active lightdm` reports `active`, LightDM holds the display. The
+`xfce4` package recommends LightDM and `unity-greeter`; the greeter also
+suspends the host after 20 minutes idle. This role masks LightDM, and the
+prerequisites role masks the sleep targets and boots to `multi-user.target`.
+Run both, or apply the same state by hand:
+
+```sh
+sudo systemctl mask --now lightdm
+sudo systemctl set-default multi-user.target
+sudo systemctl restart degoog-4play-xorg degoog-4play-firefox
+```
+
+Restart the units this way only for this recovery. Do not edit the generated
 systemd units, Firefox policy, profile settings, or bridge configuration by
 hand; rerun Ansible after correcting the input or repository configuration.
