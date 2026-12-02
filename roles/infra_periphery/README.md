@@ -8,18 +8,21 @@ host. It deploys to:
 | `max` | `Workstation` | `https://192.168.1.100:8120` |
 | `gaming-pc` | `Gaming PC` | `https://192.168.1.12:8120` |
 | `mac-mini` | `Mac mini` | `https://192.168.1.7:8120` |
+| `ryzen` | `Ryzen` | `https://192.168.1.9:8120` |
 
 Five Komodo stacks (`infra-periphery`, `beszel-agent-max`, `ai`, `vllm`,
 `sglang`) depend on `max` via `server = "Workstation"` in
 `komodo/stacks.toml`. Two (`infra-periphery-gaming-pc`,
 `beszel-agent-gaming-pc`) depend on `gaming-pc` via `server = "Gaming PC"`.
+Two (`infra-periphery-ryzen`, `beszel-agent-ryzen`) depend on `ryzen` via
+`server = "Ryzen"`.
 `mac-mini` has no Ansible-rendered stacks, so no stack declares its Server;
 Komodo shows its system stats and terminal.
 
 Core (on `nuc-mini`, see `roles/infra_core`) connects inbound to
 `https://<host>:8120`; UFW scopes 8120 to the core host's IP
-(`firewall_group_komodo_periphery` in inventory on max, by hand on
-gaming-pc). Docker's published-port rules run ahead of UFW, so the port is
+(`firewall_group_komodo_periphery` in inventory on max and ryzen, by hand
+on gaming-pc). Docker's published-port rules run ahead of UFW, so the port is
 reachable from the LAN regardless and the passkey is the effective gate; see
 the caveat in `roles/firewall/defaults/main.yml`. The macOS application
 firewall on mac-mini is off, so 8120 is open there as well.
