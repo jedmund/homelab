@@ -1,0 +1,16 @@
+---
+# Stack identity
+stack_name: kiwix
+config_base: "{{ docker_base_path }}/{{ stack_name }}"
+
+kiwix_image: ghcr.io/kiwix/kiwix-serve:3.8.2@sha256:e478554a9920412eeb5ce1d73f24e4b28445ebed233187cdd03c623c32be46a5
+kiwix_port: 8080
+kiwix_threads: 8
+kiwix_domain: wiki.atelier.house
+kiwix_data_path: /srv/kiwix
+
+# ZIM files to serve. SHA-256 values are published beside each file at
+# <url>.sha256. See README.md for the update procedure.
+kiwix_zims:
+  - url: https://download.kiwix.org/zim/wikipedia/wikipedia_en_all_maxi_2026-08.zim
+    sha256: 34162d18b9f96f494eac48a73a309c72e0bc95d85f76be405d0f5de795854aa6

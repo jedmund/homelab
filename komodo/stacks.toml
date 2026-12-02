@@ -768,6 +768,18 @@ poll_for_updates = false
 auto_update = false
 
 [[stack]]
+name = "kiwix"
+description = "Offline Wikipedia at wiki.atelier.house"
+tags = ["homelab", "ansible", "ryzen", "utility"]
+[stack.config]
+server = "Ryzen"
+files_on_host = true
+run_directory = "/opt/docker/kiwix"
+file_paths = ["compose.yaml"]
+poll_for_updates = false
+auto_update = false
+
+[[stack]]
 name = "petlibro"
 description = "catbro and Mosquitto"
 tags = ["homelab", "ansible", "nuc-mini", "utility", "in-house"]

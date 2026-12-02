@@ -42,6 +42,9 @@ services:
       tinyauth.apps.netdata.users.allow: "{{ tinyauth_allowed_user }}"
       tinyauth.apps.musicbrainz.config.domain: "mb.{{ tinyauth_base_domain }}"
       tinyauth.apps.musicbrainz.users.allow: "{{ tinyauth_allowed_user }}"
+      tinyauth.apps.kiwix.config.domain: "wiki.{{ tinyauth_base_domain }}"
+      # Kiwix is open to every account authenticated by PocketID, like Degoog.
+      tinyauth.apps.kiwix.oauth.whitelist: "/.+/"
       tinyauth.apps.llamaswap.config.domain: "models.{{ tinyauth_base_domain }}"
       tinyauth.apps.llamaswap.users.allow: "{{ tinyauth_atelier_users }}"
       # Degoog is available to every account authenticated by the configured

@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# {{ ansible_managed }}
+#
+# Download the configured ZIM files. Run on the host inside tmux:
+#
+#   tmux new -s kiwix '{{ config_base }}/fetch_zims.sh'
+#
+# Re-running resumes a partial download. A file gets its final name only after
+# its SHA-256 matches.
+
+set -euo pipefail
+
+DEST_DIR="{{ kiwix_data_path }}"
+
+fetch() {
+  local url=$1 sha256=$2 dest part attempt=1
+  dest="${DEST_DIR}/$(basename "${url}")"
+  part="${dest}.part"
+  if [ -f "${dest}" ]; then
+    echo "${dest} already exists; skipping."
+    return
+  fi
+  echo "Downloading ${url}..."
+  until curl -fL --retry 5 --retry-delay 10 -C - -o "${part}" "${url}"; do
+    if [ "${attempt}" -ge 20 ]; then
+      echo "Download failed after ${attempt} attempts; re-run to resume." >&2
+      exit 1
+    fi
+    attempt=$((attempt + 1))
+    sleep 30
+  done
+  echo "Checking SHA-256..."
+  if ! echo "${sha256}  ${part}" | sha256sum -c -; then
+    echo "SHA-256 mismatch. Check kiwix_zims, or delete ${part} and re-run." >&2
+    exit 1
+  fi
+  chmod 0644 "${part}"
+  mv "${part}" "${dest}"
+  echo "Ready: ${dest}"
+}
+
+{% for zim in kiwix_zims %}
+fetch "{{ zim.url }}" "{{ zim.sha256 }}"
+{% endfor %}

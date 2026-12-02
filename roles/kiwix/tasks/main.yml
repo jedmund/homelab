@@ -1,0 +1,71 @@
+---
+# Ansible stages fetch_zims.sh but does not run it: the Wikipedia archive is
+# about 127 GB (see README.md).
+
+- name: Validate Kiwix inputs
+  ansible.builtin.assert:
+    that:
+      - kiwix_zims | length > 0
+      - kiwix_zims | map(attribute='url') | reject('match', '^https://[A-Za-z0-9./_-]+\.zim$') | list | length == 0
+      - kiwix_zims | map(attribute='sha256') | reject('match', '^[0-9a-f]{64}$') | list | length == 0
+    fail_msg: Each kiwix_zims entry needs an https .zim url and a hex sha256.
+
+- name: Create Kiwix directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ ansible_user }}"
+    mode: '0755'
+  loop:
+    - "{{ config_base }}"
+    - "{{ kiwix_data_path }}"
+
+- name: Stage ZIM fetch script
+  ansible.builtin.template:
+    src: fetch_zims.sh.j2
+    dest: "{{ config_base }}/fetch_zims.sh"
+    owner: "{{ ansible_user }}"
+    mode: '0755'
+
+- name: Check for the configured ZIM files
+  ansible.builtin.stat:
+    path: "{{ kiwix_data_path }}/{{ item.url | basename }}"
+    get_checksum: false
+  loop: "{{ kiwix_zims }}"
+  loop_control:
+    label: "{{ item.url | basename }}"
+  register: kiwix_zim_files
+
+- name: Record whether every ZIM file is present
+  ansible.builtin.set_fact:
+    kiwix_zims_present: "{{ kiwix_zim_files.results | rejectattr('stat.exists') | list | length == 0 }}"
+
+# kiwix-serve exits when a ZIM file named on its command line is missing, so
+# leave the stack as it is until every configured file has been fetched.
+- name: Report missing ZIM files
+  ansible.builtin.debug:
+    msg: |
+      Kiwix was not deployed because a configured ZIM file is missing. On {{ inventory_hostname }}, run:
+        tmux new -s kiwix '{{ config_base }}/fetch_zims.sh'
+      Then deploy this role again.
+  when: not kiwix_zims_present
+
+- name: Deploy compose file
+  ansible.builtin.template:
+    src: compose.yaml.j2
+    dest: "{{ config_base }}/compose.yaml"
+    owner: "{{ ansible_user }}"
+    mode: '0644'
+  when: kiwix_zims_present
+
+- name: Deploy Kiwix stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ config_base }}"
+    state: present
+    remove_orphans: true
+    pull: "{{ docker_pull_policy | default('missing') }}"
+    recreate: auto
+    wait: true
+    wait_timeout: 120
+  register: compose_result
+  when: kiwix_zims_present

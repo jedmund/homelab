@@ -27,7 +27,7 @@ Assignments are defined in [inventory/hosts.yml](inventory/hosts.yml).
 | `max` | GPU inference, Linux CI runner, emulator streaming, Komodo Periphery |
 | `mac-mini` | Native macOS runner, Paseo daemon, monitoring, Komodo Periphery |
 | `gaming-pc` | CachyOS desktop: Beszel agent and Komodo Periphery only |
-| `ryzen` | Shared data services (MusicBrainz, Photon, Valhalla, Protomaps) on LAN ports, Beszel agent, Komodo Periphery |
+| `ryzen` | Shared data services (MusicBrainz, Photon, Valhalla, Protomaps, Kiwix) on LAN ports, Beszel agent, Komodo Periphery |
 | `dokploy-vm` | Dokploy guest, provisioned separately through `dokploy_host` |
 
 `mac-mini` belongs to `compute_servers` but skips Linux Docker prerequisites.
@@ -98,7 +98,7 @@ have additional operating instructions:
 
 | Area | Runbooks |
 | --- | --- |
-| Applications | [Stereo](roles/stereo/README.md), [Aurral](roles/aurral/README.md), [BentoPDF](roles/bentopdf/README.md), [Dawarich](roles/dawarich/README.md), [Degoog](roles/degoog/README.md), [Degoog 4play](roles/degoog_4play/README.md), [Granblue](roles/granblue/README.md), [HuggingHack](roles/hugginghack/README.md), [Inbox Zero](roles/inboxzero/README.md), [Kaneo](roles/kaneo/README.md), [Kaneo inspections](roles/kaneo_inspection/README.md), [Karakeep](roles/karakeep/README.md), [Kizuna](roles/kizuna/README.md), [Mastodon](roles/social/README.md), [n8n](roles/n8n/README.md), [phpBB](roles/phpbb/README.md), [Protomaps](roles/protomaps/README.md), [Vane](roles/vane/README.md) |
+| Applications | [Stereo](roles/stereo/README.md), [Aurral](roles/aurral/README.md), [BentoPDF](roles/bentopdf/README.md), [Dawarich](roles/dawarich/README.md), [Degoog](roles/degoog/README.md), [Degoog 4play](roles/degoog_4play/README.md), [Granblue](roles/granblue/README.md), [HuggingHack](roles/hugginghack/README.md), [Inbox Zero](roles/inboxzero/README.md), [Kaneo](roles/kaneo/README.md), [Kaneo inspections](roles/kaneo_inspection/README.md), [Karakeep](roles/karakeep/README.md), [Kiwix](roles/kiwix/README.md), [Kizuna](roles/kizuna/README.md), [Mastodon](roles/social/README.md), [n8n](roles/n8n/README.md), [phpBB](roles/phpbb/README.md), [Protomaps](roles/protomaps/README.md), [Vane](roles/vane/README.md) |
 | Media | [Downloads](roles/downloads/README.md), [Multi-Scrobbler](roles/multi_scrobbler/README.md), [MusicBrainz](roles/musicbrainz/README.md), [Plex](roles/plex/README.md), [RomM](roles/romm/README.md), [SABnzbd](roles/downloads/sabnzbd.md) |
 | Geospatial | [Photon](roles/photon/README.md), [Valhalla](roles/valhalla/README.md) |
 | Feeders | [Kibble](roles/kibble/README.md), [Petlibro](roles/petlibro/README.md) |

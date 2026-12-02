@@ -95,8 +95,8 @@ Other exclusions include `/opt/docker/backup`.
 Read `borg_exclude_patterns` for the exact list before relying on coverage.
 
 The shared data services ([MusicBrainz](../musicbrainz/README.md),
-[Photon](../photon/README.md), [Valhalla](../valhalla/README.md), and
-[Protomaps](../protomaps/README.md)) run on `ryzen`, which is not in the
+[Photon](../photon/README.md), [Valhalla](../valhalla/README.md),
+[Protomaps](../protomaps/README.md), and [Kiwix](../kiwix/README.md)) run on `ryzen`, which is not in the
 `backup` group. Neither their datasets nor their deployment files are backed
 up. Each is rebuilt from upstream sources using its runbook.
 
