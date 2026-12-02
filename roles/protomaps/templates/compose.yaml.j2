@@ -6,6 +6,13 @@ services:
     container_name: protomaps
     image: {{ protomaps_nginx_image }}
     restart: {{ restart_policy }}
+    # Traefik on the gateway host routes {{ protomaps_domain }} here through a
+    # file route (roles/traefik services-data.yml), so this host needs no
+    # Traefik of its own. The route is public and unauthenticated: MapLibre
+    # fetches tiles cross-origin without credentials. Traefik adds no
+    # compress middleware; range responses must be served as stored.
+    ports:
+      - "{{ protomaps_host_port }}:{{ protomaps_nginx_port }}"
     networks:
       - proxy
     volumes:
@@ -17,15 +24,6 @@ services:
       timeout: 5s
       retries: 3
       start_period: 5s
-    labels:
-      # Public and unauthenticated: MapLibre fetches tiles cross-origin
-      # without credentials, so forward auth would block every request.
-      # No compress middleware; range responses must be served as stored.
-      traefik.enable: "true"
-      traefik.http.routers.protomaps.rule: "Host(`{{ protomaps_domain }}`)"
-      traefik.http.routers.protomaps.entrypoints: "websecure"
-      traefik.http.routers.protomaps.tls.certresolver: "letsencrypt"
-      traefik.http.services.protomaps.loadbalancer.server.port: "{{ protomaps_nginx_port }}"
     logging:
       driver: {{ logging_driver }}
       options:
