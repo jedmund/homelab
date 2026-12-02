@@ -21,6 +21,7 @@ ddclient_atelier_subdomains:
   - box.atelier.house
   - cat.atelier.house
   - chat.atelier.house
+  - deploy.atelier.house
   - dl.atelier.house
   - docs.atelier.house
   - dolphin.atelier.house
