@@ -17,6 +17,18 @@ http:
       tls:
         certResolver: letsencrypt
 
+    # Kiwix - wiki.{{ traefik_domain }}. TinyAuth gates the web UI; LAN clients
+    # use the published port directly.
+    kiwix:
+      rule: "Host(`wiki.{{ traefik_domain }}`)"
+      service: kiwix
+      middlewares:
+        - tinyauth@file
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: letsencrypt
+
     # Protomaps basemap - maps.{{ traefik_domain }}. Public and
     # unauthenticated: MapLibre fetches tiles cross-origin without
     # credentials, so forward auth would block every request. No compress
@@ -38,3 +50,7 @@ http:
       loadBalancer:
         servers:
           - url: "{{ protomaps_url }}"
+    kiwix:
+      loadBalancer:
+        servers:
+          - url: "{{ kiwix_url }}"

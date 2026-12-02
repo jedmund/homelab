@@ -240,6 +240,11 @@ gatus_endpoints:
     url: "https://maps.atelier.house/healthz"
     status: 200
     description: "Protomaps healthz is failing — the basemap server is unhealthy (its archive endpoint is deliberately not probed)."
+  - name: Kiwix
+    group: apps
+    url: "https://wiki.atelier.house/"
+    status: 401
+    description: "Kiwix is not answering with TinyAuth's 401 — Traefik, TinyAuth, or the wiki route is down."
   - name: Copyparty
     group: apps
     url: "https://files.atelier.house/"
