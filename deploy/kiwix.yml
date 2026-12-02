@@ -1,0 +1,6 @@
+---
+- name: Deploy kiwix stack
+  hosts: kiwix
+  become: true
+  roles:
+    - kiwix

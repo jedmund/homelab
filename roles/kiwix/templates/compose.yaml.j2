@@ -1,0 +1,38 @@
+# {{ ansible_managed }}
+name: {{ stack_name }}
+
+services:
+  kiwix:
+    container_name: kiwix
+    image: "{{ kiwix_image }}"
+    user: "{{ puid }}:{{ pgid }}"
+    read_only: true
+    restart: {{ restart_policy }}
+    # --nodatealiases also serves each archive without its date, so links
+    # survive an update.
+    command:
+      - --nodatealiases
+      - --blockexternal
+      - --threads={{ kiwix_threads }}
+{% for zim in kiwix_zims %}
+      - {{ zim.url | basename }}
+{% endfor %}
+    # Traefik on the gateway host routes {{ kiwix_domain }} here through a file
+    # route (roles/traefik services-data.yml) with TinyAuth. LAN clients can
+    # use the published port directly, without authentication.
+    ports:
+      - "{{ kiwix_host_port }}:{{ kiwix_port }}"
+    volumes:
+      - {{ kiwix_data_path }}:/data:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:{{ kiwix_port }}/catalog/v2/entries"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+      start_interval: 5s
+    logging:
+      driver: {{ logging_driver }}
+      options:
+        max-size: {{ logging_max_size }}
+        max-file: {{ logging_max_file }}
