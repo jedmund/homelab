@@ -26,6 +26,14 @@ dokploy_dns_servers:
   - 192.168.1.1
 dokploy_dns_routing_domain: atelier.house
 
+# Ephemeral data disk attached by the dokploy_host role. It is outside the
+# nightly VM dump, so data on it is not backed up. Bind application paths
+# here only when the data is disposable. The device serial must match
+# vm_ephemeral_disk_serial in the dokploy_host role.
+dokploy_ephemeral_device: /dev/disk/by-id/virtio-dokploy-ephemeral
+dokploy_ephemeral_label: dokploy-ephem
+dokploy_ephemeral_mount: /srv/ephemeral
+
 # Install script
 dokploy_install_url: https://dokploy.com/install.sh
 dokploy_install_script_path: /root/dokploy-install.sh

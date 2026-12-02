@@ -40,6 +40,41 @@
     state: restarted
   when: dokploy_dns_config.changed
 
+# Tagged so the disk can be set up without a full run, which can resolve a
+# newer digest for the moving canary image.
+- name: Check for the ephemeral data disk
+  stat:
+    path: "{{ dokploy_ephemeral_device }}"
+  register: dokploy_ephemeral_disk
+  tags: [ephemeral_disk]
+
+- name: Require the ephemeral data disk
+  assert:
+    that: dokploy_ephemeral_disk.stat.exists
+    fail_msg: >-
+      {{ dokploy_ephemeral_device }} is missing. Attach it with
+      `make deploy-dokploy-host` before running this role.
+  tags: [ephemeral_disk]
+
+# force defaults to false, so an existing filesystem is never reformatted.
+- name: Create ephemeral filesystem
+  community.general.filesystem:
+    dev: "{{ dokploy_ephemeral_device }}"
+    fstype: ext4
+    opts: "-L {{ dokploy_ephemeral_label }}"
+  tags: [ephemeral_disk]
+
+# nofail keeps the guest bootable if it is restored from a dump without the
+# ephemeral disk attached.
+- name: Mount ephemeral filesystem
+  ansible.posix.mount:
+    path: "{{ dokploy_ephemeral_mount }}"
+    src: "LABEL={{ dokploy_ephemeral_label }}"
+    fstype: ext4
+    opts: defaults,nofail,x-systemd.device-timeout=10s
+    state: mounted
+  tags: [ephemeral_disk]
+
 - name: Check whether Dokploy is already installed
   stat:
     path: "{{ dokploy_config_dir }}"

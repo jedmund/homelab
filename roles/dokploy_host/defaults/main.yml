@@ -23,6 +23,17 @@ vm_vcpus: 4
 vm_memory_mb: 8192
 vm_disk_gb: 100
 
+# Ephemeral data disk. A second virtual disk for application data that must
+# stay out of backups (for example StreamSync's expiring downloads). The
+# nightly dump converts vm_disk_path only, and this image lives outside the
+# Borgmatic source paths. The guest finds it by serial
+# (/dev/disk/by-id/virtio-<serial>); keep dokploy_ephemeral_device in the
+# dokploy role in sync.
+vm_ephemeral_disk_path: /var/lib/libvirt/images/{{ vm_name }}-ephemeral.qcow2
+vm_ephemeral_disk_gb: 100
+vm_ephemeral_disk_target: vdb
+vm_ephemeral_disk_serial: dokploy-ephemeral
+
 # Guest OS
 vm_image_url: https://cloud-images.ubuntu.com/releases/24.04/release/ubuntu-24.04-server-cloudimg-amd64.img
 vm_image_checksum_url: https://cloud-images.ubuntu.com/releases/24.04/release/SHA256SUMS

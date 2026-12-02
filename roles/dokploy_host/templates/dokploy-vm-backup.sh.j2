@@ -4,7 +4,9 @@
 # the guest down cleanly, copies and compresses the disk image,
 # restarts the guest, prunes archives older than
 # {{ vm_backup_keep_days }} days. Borgmatic picks up the dump via its
-# /var/backup/dokploy source path.
+# /var/backup/dokploy source path. Only the system disk is dumped; the
+# ephemeral data disk ({{ vm_ephemeral_disk_path }}) is excluded by
+# design.
 set -euo pipefail
 
 virsh shutdown {{ vm_name }} || true
