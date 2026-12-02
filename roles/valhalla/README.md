@@ -59,9 +59,23 @@ plus 141 MB of admin and timezone databases. On nuc-mini, Valhalla answered
 A four-leg 3.3 km loop and a two-leg 2.7 km route took 20–70 ms, including
 with eight requests at once.
 
-There is no elevation data, so walking time is a flat rate and steep routes
-are underestimated. Adding elevation (`valhalla_build_elevation`) is a
-separate change.
+The 2026-10-16 tiles have no elevation data, so walking time is a flat rate
+and steep routes are underestimated. `router_build.sh` now adds elevation; it
+takes effect once a new build is copied to ryzen. The grades are stored in the
+routing tiles, so ryzen does not need the elevation files.
+
+Elevation also changes which path is chosen. Pedestrian costing defaults to
+`use_hills: 0.5`, which can take a longer path to avoid a climb. A test build of
+Hawaii on 2026-12-02 gave these results for one steep Honolulu route:
+
+| Tiles | `use_hills` | Uphill | Downhill |
+| --- | --- | --- | --- |
+| 2026-10-16, no elevation | default | 2.43 km, 1729 s | 2.43 km, 1729 s |
+| Elevation | default (0.5) | 3.12 km, 3522 s | 2.63 km, 2077 s |
+| Elevation | 1 | 2.43 km, 3059 s | not tested |
+
+A flat Waikiki route was identical with both sets of tiles. Clients that prefer
+the direct path can send `costing_options.pedestrian.use_hills: 1`.
 
 ### Build or refresh the tiles
 
@@ -73,14 +87,18 @@ noticeably stale or after a Valhalla upgrade that changes the tile format
 `us-latest.osm.pbf` and `japan-latest.osm.pbf` from Geofabrik and checks
 their MD5 sums. `valhalla_build_tiles` reads each extract several times, so
 they are stored in the scratch directory rather than streamed. It then builds
-the timezone and admin databases and the tiles, writes the tile archive, and
-deletes the extracts and intermediate tiles. Valhalla warns that building
+the timezone and admin databases and the graph, downloads the elevation tiles
+the graph covers, adds grades, writes the tile archive, and deletes the extracts
+and intermediate tiles. Elevation tiles are 26 MB each and stay in `elevation/`
+(or `$ELEVATION_DIR`) for reuse. The build stops if any elevation tile is missing
+or truncated; empty `out/` and run it again, and complete tiles are kept. Valhalla warns that building
 from more than one extract is discouraged; that concerns overlapping
 extracts with duplicate OSM IDs, and these two do not overlap. The admin
 `NOT NULL constraint failed` errors are expected for a non-planet build.
 
 1. On max, copy the script into a new scratch directory with at least 120 GB
-   free and run it under `tmux` or `nohup` with the image from
+   free, plus room for the elevation tiles (allow another 150 GB; a full build
+   with elevation has not been measured), and run it under `tmux` or `nohup` with the image from
    `valhalla_image`:
 
    ```sh
@@ -109,6 +127,12 @@ extracts with duplicate OSM IDs, and these two do not overlap. The admin
      {"locations": [{"lat": 35.6596, "lon": 139.6987},
                     {"lat": 35.6717, "lon": 139.7032}],
       "costing": "pedestrian", "directions_type": "none"}'
+   # Steep Honolulu route, up then down. Equal times mean elevation is missing.
+   for body in \
+     '{"locations":[{"lat":21.2843,"lon":-157.7985},{"lat":21.2990,"lon":-157.7850}],"costing":"pedestrian","directions_type":"none"}' \
+     '{"locations":[{"lat":21.2990,"lon":-157.7850},{"lat":21.2843,"lon":-157.7985}],"costing":"pedestrian","directions_type":"none"}'; do
+     curl -s http://127.0.0.1:8099/route -H 'Content-Type: application/json' -d "$body"
+   done
    docker stop valhalla-check
    ```
 
@@ -141,7 +165,9 @@ extracts with duplicate OSM IDs, and these two do not overlap. The admin
    For the first build, extract straight into `/srv/kizuna-router` and skip
    the swap.
 
-4. Run the checks below, then delete `~/valhalla-build` on max.
+4. Run the checks below and compare a steep route in both directions: the
+   uphill time must be longer. Then delete `~/valhalla-build` on max, keeping
+   `elevation/` if another build is planned.
 
 ### Verify the router
 
