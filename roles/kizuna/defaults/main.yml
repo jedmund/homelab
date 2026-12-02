@@ -49,10 +49,6 @@ kizuna_widget_compiler_image_tag: latest
 # the sidecar unauthenticated (dev only) and still lets the API call it.
 kizuna_widget_compiler_secret: "{{ vault_kizuna_widget_compiler_secret | default('') }}"
 
-# Shared internal geo services. Blank URLs disable the corresponding widget feature.
-kizuna_geocoder_url: "{{ photon_url }}"
-kizuna_router_url: "{{ valhalla_url }}"
-
 # Registry auth. Use a single GitLab deploy token scoped to
 # `read_registry` at the kizuna group level so one credential covers
 # both project registries.

@@ -8,17 +8,18 @@ The image is pinned by digest in [defaults](defaults/main.yml).
 ## Clients and networking
 
 Photon publishes port `photon_host_port` (2322) on the host's LAN address.
-Kizuna and Dawarich run on `nuc-mini` and use `photon_url` from
+Kizuna and Dawarich run on `nuc-mini`. The URL is `photon_url` in
 [group_vars/compute_servers/common.yml](../../group_vars/compute_servers/common.yml),
 which follows the `photon` inventory group. The published port bypasses UFW, so
 any LAN client can query it; the index is public data and Photon has no
 authentication. There is no public DNS name or Traefik route. The service runs
 the jar directly and does not run automatic index updates.
 
-Kizuna writes its configurable `kizuna_geocoder_url` to `WIDGET_GEOCODER_URL`.
+Kizuna keeps the URL in its Admin settings (Agent tools, Geo services); change
+it there when Photon moves.
 Dawarich writes `dawarich_photon_api_host` to `PHOTON_API_HOST`. Kizuna's value
-includes the HTTP scheme and Dawarich's does not. A subsequent normal app
-deployment updates those environment files after Photon moves. The container
+includes the HTTP scheme and Dawarich's does not. A subsequent normal Dawarich
+deployment updates its environment file after Photon moves. The container
 keeps its `backend-internal` and `shared-network` aliases (`kizuna-geocoder`,
 `dawarich-photon`) for clients on the same host.
 
@@ -93,12 +94,12 @@ volume. Restore Komodo's service list after rollback.
 ## Verification
 
 On the Photon host, check health. Then, on `nuc-mini`, query it from Kizuna
-through the URL in its environment:
+through the URL in its settings:
 
 ```sh
 docker inspect --format '{{.State.Health.Status}}' photon
 
-PHOTON=$(docker exec kizuna-api printenv WIDGET_GEOCODER_URL)
+PHOTON=$(docker exec kizuna-api bin/rails runner 'puts GeoService.url_for("geocoder")')
 docker exec kizuna-api curl --fail --silent "$PHOTON/status"
 docker exec kizuna-api curl --fail --silent --get \
   --data-urlencode 'q=1 Dr Carlton B Goodlett Pl, San Francisco' \
