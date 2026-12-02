@@ -1,0 +1,117 @@
+---
+- name: Fail on unsupported OS families
+  ansible.builtin.fail:
+    msg: >-
+      rex has no install path for os_family
+      {{ ansible_facts['os_family'] }} on {{ inventory_hostname }}.
+  when: ansible_facts['os_family'] not in ['Debian', 'Archlinux']
+
+- name: Install Rex from the apt repository
+  when: ansible_facts['os_family'] == 'Debian'
+  become: true
+  block:
+    - name: Create the apt keyring directory
+      ansible.builtin.file:
+        path: "{{ rex_apt_keyring_path | dirname }}"
+        state: directory
+        mode: '0755'
+
+    - name: Install the Rex archive keyring
+      ansible.builtin.get_url:
+        url: "{{ rex_apt_keyring_url }}"
+        dest: "{{ rex_apt_keyring_path }}"
+        mode: '0644'
+
+    - name: Configure the Rex apt repository
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/rex.sources
+        mode: '0644'
+        content: |
+          Types: deb
+          URIs: {{ rex_repo_base_url }}/apt
+          Suites: {{ rex_channel }}
+          Components: main
+          Signed-By: {{ rex_apt_keyring_path }}
+
+    # Outranks the unrelated (R)?ex Perl package in the distribution archive.
+    - name: Pin rex to the Rex repository
+      ansible.builtin.copy:
+        dest: /etc/apt/preferences.d/rex
+        mode: '0644'
+        content: |
+          Package: rex
+          Pin: origin pkgs.superlogical.com
+          Pin-Priority: 1001
+
+    - name: Install the rex package
+      ansible.builtin.apt:
+        name: rex
+        state: "{{ rex_apt_state }}"
+        update_cache: true
+        allow_downgrade: true
+
+- name: Install Rex from the pacman repository
+  when: ansible_facts['os_family'] == 'Archlinux'
+  become: true
+  block:
+    - name: Trust the Rex package signing key
+      community.general.pacman_key:
+        id: "{{ rex_pacman_key_id }}"
+        url: "{{ rex_pacman_key_url }}"
+        state: present
+
+    - name: Configure the Rex pacman repository
+      ansible.builtin.copy:
+        dest: /etc/pacman.d/rex.conf
+        mode: '0644'
+        content: |
+          [rex]
+          SigLevel = Required DatabaseRequired
+          Server = {{ rex_repo_base_url }}/arch/{{ rex_channel }}/$arch
+
+    - name: Include the Rex repository in pacman.conf
+      ansible.builtin.lineinfile:
+        path: /etc/pacman.conf
+        line: Include = /etc/pacman.d/rex.conf
+
+    - name: Check for an installed rex package
+      ansible.builtin.command:
+        argv: [pacman, -Q, rex]
+      register: rex_pacman_query
+      changed_when: false
+      failed_when: rex_pacman_query.rc not in [0, 1]
+
+    # pacman does not support partial upgrades, so installing a package from
+    # a refreshed database must upgrade the whole system. Do that only for
+    # the first install; later Rex updates arrive with routine system
+    # upgrades on the host.
+    - name: Install rex with a full system upgrade
+      community.general.pacman:
+        name: rex
+        state: present
+        update_cache: true
+        upgrade: true
+      when: rex_pacman_query.rc != 0
+
+# `rex server install` enables rex.socket in the user's sockets.target.wants
+# and turns on lingering, which systemd records under /var/lib/systemd/linger.
+- name: Check whether the personal Rex server socket is enabled
+  ansible.builtin.stat:
+    path: "{{ ansible_facts['user_dir'] }}/.config/systemd/user/sockets.target.wants/rex.socket"
+  register: rex_server_socket
+  when: rex_server_install | bool
+
+- name: Check whether lingering is on for the account
+  ansible.builtin.stat:
+    path: "/var/lib/systemd/linger/{{ ansible_facts['user_id'] }}"
+  register: rex_server_linger
+  when: rex_server_install | bool
+
+# Runs as ansible_user, without sudo: the server belongs to that account.
+- name: Start the personal Rex server at boot
+  ansible.builtin.command:
+    argv: [rex, server, install]
+  changed_when: true
+  when:
+    - rex_server_install | bool
+    - not (rex_server_socket.stat.exists and rex_server_linger.stat.exists)

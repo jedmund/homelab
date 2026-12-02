@@ -1,0 +1,22 @@
+---
+# Rex server from the superlogical package repository. Rex on Linux is in
+# testing; snapshot is a frequent build. Switching to preview or stable
+# upgrades; going back to snapshot is a downgrade, which the apt task allows.
+rex_channel: snapshot
+rex_repo_base_url: https://pkgs.superlogical.com/rex
+
+# Debian/Ubuntu. Debian ships an unrelated Perl package also named rex, so
+# the repository is pinned above it.
+rex_apt_keyring_url: "{{ rex_repo_base_url }}/keys/rex-archive-keyring.gpg"
+rex_apt_keyring_path: /etc/apt/keyrings/rex-archive-keyring.gpg
+# latest follows the channel on every deploy; present only installs.
+rex_apt_state: latest
+
+# Arch and derivatives (gaming-pc runs CachyOS).
+rex_pacman_key_url: "{{ rex_repo_base_url }}/keys/rex.asc"
+rex_pacman_key_id: E28636AC71905C6DDE40C1EDFAA6B80F641307A7
+
+# Run `rex server install` for ansible_user: enables the packaged rex.socket
+# user unit and lingering, so the personal server starts at boot and keeps
+# running while logged out. Clients reach it over SSH.
+rex_server_install: true

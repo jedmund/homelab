@@ -106,6 +106,10 @@ deploy-fastfetch: ## Install fastfetch on every compute host
 	@echo "$(BLUE)Installing fastfetch...$(NC)"
 	@$(ANSIBLE) -i $(INVENTORY) deploy/fastfetch.yml $(VAULT_FLAG)
 
+deploy-rex: ## Install Rex server on every Linux host
+	@echo "$(BLUE)Installing Rex server...$(NC)"
+	@$(ANSIBLE) -i $(INVENTORY) deploy/rex.yml $(VAULT_FLAG)
+
 deploy-monitoring: ## Deploy Beszel hub and agents
 	@echo "$(BLUE)Deploying monitoring stack...$(NC)"
 	@$(ANSIBLE) -i $(INVENTORY) deploy/beszel.yml $(VAULT_FLAG)
