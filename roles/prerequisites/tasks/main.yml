@@ -36,6 +36,29 @@
   # a lot of blast radius for a clock setting.
   tags: [timezone]
 
+# Servers must never suspend. Desktop packages installed as dependencies can
+# request it: degoog_4play's xfce4 brought in LightDM and unity-greeter, whose
+# 20-minute idle suspend took nuc-mini offline on 2026-11-14.
+- name: Prevent the host from suspending or hibernating
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    masked: true
+  loop:
+    - sleep.target
+    - suspend.target
+    - hibernate.target
+    - hybrid-sleep.target
+  tags: [power]
+
+# Ubuntu defaults to graphical.target even on Server, which starts any display
+# manager a desktop package installs. Services here need only multi-user.target.
+- name: Boot to the non-graphical target
+  ansible.builtin.file:
+    src: /usr/lib/systemd/system/multi-user.target
+    dest: /etc/systemd/system/default.target
+    state: link
+  tags: [power]
+
 - name: Configure passwordless sudo for ansible user
   copy:
     content: "{{ ansible_user }} ALL=(ALL) NOPASSWD: ALL\n"
