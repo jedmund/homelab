@@ -91,22 +91,14 @@ the resulting artifacts under `/opt/docker/gitlab/data/backups`. The GitLab
 job currently skips registry and artifacts. The Borgmatic exclusions also
 omit live GitLab PostgreSQL, Redis, Prometheus, logs, and registry storage.
 
-Other exclusions include `/opt/docker/musicbrainz` and `/opt/docker/backup`.
+Other exclusions include `/opt/docker/backup`.
 Read `borg_exclude_patterns` for the exact list before relying on coverage.
 
-The Protomaps basemap archive, fonts, and sprites under `/srv/protomaps` are
-outside the backup sources by design. They are downloaded from pinned upstream
-sources; the [Protomaps runbook](../protomaps/README.md) describes how to
-fetch them again. Its rendered configuration under `/opt/docker/protomaps` is
-backed up with the other stacks.
-
-The shared [Photon](../photon/README.md) and [Valhalla](../valhalla/README.md)
-datasets use the external `dawarich-photon-data` volume and `/srv/kizuna-router`.
-Neither is in the backup sources; rebuild them using their runbooks. The old
-regional `/srv/kizuna-geocoder` index is retired after worldwide consolidation.
-Deployment files under `/opt/docker/photon` and `/opt/docker/valhalla` are covered
-by the file-level backup. Retain a previous index volume separately during any
-future worldwide index replacement.
+The shared data services ([MusicBrainz](../musicbrainz/README.md),
+[Photon](../photon/README.md), [Valhalla](../valhalla/README.md), and
+[Protomaps](../protomaps/README.md)) run on `ryzen`, which is not in the
+`backup` group. Neither their datasets nor their deployment files are backed
+up. Each is rebuilt from upstream sources using its runbook.
 
 ## Consistency and coverage limits
 
