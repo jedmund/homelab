@@ -150,13 +150,29 @@
   when: vm_domain_check.rc != 0
   changed_when: true
 
+# Data written here is never dumped or backed up; see vm_ephemeral_disk_*.
+- name: Create ephemeral data disk
+  command: qemu-img create -f qcow2 {{ vm_ephemeral_disk_path }} {{ vm_ephemeral_disk_gb }}G
+  args:
+    creates: "{{ vm_ephemeral_disk_path }}"
+
+- name: Restrict ephemeral data disk permissions
+  file:
+    path: "{{ vm_ephemeral_disk_path }}"
+    owner: root
+    group: root
+    mode: '0600'
+
+# discard=unmap lets guest fstrim release freed blocks from the qcow2 images,
+# so deleted files stop occupying space in the nightly dump.
 - name: Define the VM
   command: >
     virt-install
       --name {{ vm_name }}
       --memory {{ vm_memory_mb }}
       --vcpus {{ vm_vcpus }}
-      --disk path={{ vm_disk_path }},format=qcow2,bus=virtio
+      --disk path={{ vm_disk_path }},format=qcow2,bus=virtio,driver.discard=unmap
+      --disk path={{ vm_ephemeral_disk_path }},format=qcow2,bus=virtio,target.dev={{ vm_ephemeral_disk_target }},serial={{ vm_ephemeral_disk_serial }},driver.discard=unmap
       --disk path={{ vm_seed_iso }},device=cdrom
       --os-variant {{ vm_os_variant }}
       --network bridge={{ bridge_iface }},model=virtio
@@ -169,6 +185,36 @@
 - name: Mark VM autostart
   command: virsh autostart {{ vm_name }}
   when: vm_domain_check.rc != 0
+  changed_when: true
+
+# Domains defined before the ephemeral disk existed get it attached here.
+# --update also hot-plugs it into a running guest.
+- name: List persistent VM disks
+  command: virsh domblklist --inactive {{ vm_name }}
+  register: vm_domblklist
+  changed_when: false
+
+- name: Attach ephemeral data disk to existing VM
+  command: >
+    virt-xml {{ vm_name }} --update --add-device
+      --disk path={{ vm_ephemeral_disk_path }},format=qcow2,bus=virtio,target.dev={{ vm_ephemeral_disk_target }},serial={{ vm_ephemeral_disk_serial }},driver.discard=unmap
+  when: vm_ephemeral_disk_path not in vm_domblklist.stdout
+  changed_when: true
+
+# Applies to the persistent definition; takes effect at the next cold boot
+# (the nightly dump's shutdown and start), not on a guest reboot.
+- name: Check system disk discard setting
+  command: >
+    virt-xml {{ vm_name }} --edit path={{ vm_disk_path }}
+      --disk driver.discard=unmap --print-diff
+  register: vm_disk_discard_diff
+  changed_when: false
+
+- name: Enable discard on system disk
+  command: >
+    virt-xml {{ vm_name }} --edit path={{ vm_disk_path }}
+      --disk driver.discard=unmap --define
+  when: vm_disk_discard_diff.stdout | trim | length > 0
   changed_when: true
 
 - name: Get VM domain state
