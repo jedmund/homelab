@@ -32,10 +32,13 @@ therefore never passes a plan the live network does not already match:
 | --- | --- |
 | Absent | Created with the plan |
 | Matches the plan | Left unchanged |
-| Differs, default run | Left unchanged; the run prints a warning |
+| Differs, default run | Left unchanged; the host fails |
 | Differs, `networks_recreate_proxy=true` | Recreated by `files/recreate_network.py`, containers reattached |
 
-Check mode never recreates the network.
+Check mode never recreates the network. A mismatch without the flag fails in
+check mode as well. The failure stops the host's remaining plays, including
+the rest of `deploy-all`, until the network is recreated. To deploy other
+prerequisites first, pass `--skip-tags networks`.
 
 ## Recreating the proxy network
 

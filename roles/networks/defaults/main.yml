@@ -9,7 +9,8 @@
 # another container. Unset leaves IPAM to Docker.
 
 # An existing network that differs from proxy_network_ipam is only recreated
-# when this is true. Recreation briefly detaches every container on it.
+# when this is true; otherwise the run fails for that host. Recreation briefly
+# detaches every container on it.
 networks_recreate_proxy: false
 
 # Containers restarted after recreation so they re-read peer addresses.

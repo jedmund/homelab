@@ -147,9 +147,11 @@ class GuardedRecreation(unittest.TestCase):
         self.assertIn('changed=0', self.run_role(plan=False))
         self.assert_untouched(before)
 
-    def test_mismatch_without_flag_leaves_network_attached(self):
+    def test_mismatch_without_flag_fails_and_leaves_network_attached(self):
         before = self.network()['Id']
-        self.assertIn('was left unchanged', self.run_role())
+        self.assertIn('was left unchanged', self.run_role(expect=2))
+        self.assert_untouched(before)
+        self.assertIn('was left unchanged', self.run_role('--check', expect=2))
         self.assert_untouched(before)
 
     def test_check_mode_with_flag_changes_nothing(self):

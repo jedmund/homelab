@@ -44,13 +44,17 @@
     - networks_proxy_ipam_pending | bool
     - networks_recreate_proxy | bool
 
-- name: Report a proxy network that still needs its address plan
-  ansible.builtin.debug:
+# Fail rather than warn: an unapplied plan leaves static addresses unreserved
+# until a restart hands one to another container. A warning went unnoticed
+# for two weeks before that took Traefik down on nuc-mini (2026-12-02).
+- name: Stop when the proxy network still needs its address plan
+  ansible.builtin.fail:
     msg: >-
-      WARNING: {{ proxy_network }} on {{ inventory_hostname }} does not match
-      proxy_network_ipam and was left unchanged. Static addresses on it are not
-      reserved. Recreate it with -e networks_recreate_proxy=true; see
-      roles/networks/README.md.
+      {{ proxy_network }} on {{ inventory_hostname }} does not match
+      proxy_network_ipam, so its static addresses are not reserved. The
+      network was left unchanged. Recreate it in an authorized window with
+      -e networks_recreate_proxy=true (see roles/networks/README.md), or pass
+      --skip-tags networks to deploy other prerequisites first.
   when:
     - networks_proxy_ipam_pending | bool
     - not networks_recreate_proxy | bool
