@@ -1,24 +1,26 @@
 # Photon
 
-Shared worldwide forward and reverse geocoder on `nuc-mini`, managed as the
+Shared worldwide forward and reverse geocoder on `ryzen`, managed as the
 `photon` Compose project in `/opt/docker/photon`. Kizuna and Dawarich use one
 Photon 1.3.0 process and the existing `dawarich-photon-data` Docker volume.
 The image is pinned by digest in [defaults](defaults/main.yml).
 
 ## Clients and networking
 
-The shared endpoint is `http://photon:2322`. The container joins
-`backend-internal` for Kizuna and `shared-network` for Dawarich. Existing clients
-can retain `kizuna-geocoder:2322` on backend and `dawarich-photon:2322` on shared;
-these are network aliases of the same container. No host port, public DNS,
-Traefik route, or new credential is required. The shared network permits egress,
-but the service runs the jar directly and does not run automatic index updates.
+Photon publishes port `photon_host_port` (2322) on the host's LAN address.
+Kizuna and Dawarich run on `nuc-mini` and use `photon_url` from
+[group_vars/compute_servers/common.yml](../../group_vars/compute_servers/common.yml),
+which follows the `photon` inventory group. The published port bypasses UFW, so
+any LAN client can query it; the index is public data and Photon has no
+authentication. There is no public DNS name or Traefik route. The service runs
+the jar directly and does not run automatic index updates.
 
 Kizuna writes its configurable `kizuna_geocoder_url` to `WIDGET_GEOCODER_URL`.
-Dawarich writes `dawarich_photon_api_host` to `PHOTON_API_HOST`; both default to
-`photon:2322`, with the HTTP scheme included only in Kizuna's URL. A subsequent
-normal app deployment updates those environment files. The aliases allow the
-consolidation to preserve existing app processes and credentials.
+Dawarich writes `dawarich_photon_api_host` to `PHOTON_API_HOST`. Kizuna's value
+includes the HTTP scheme and Dawarich's does not. A subsequent normal app
+deployment updates those environment files after Photon moves. The container
+keeps its `backend-internal` and `shared-network` aliases (`kizuna-geocoder`,
+`dawarich-photon`) for clients on the same host.
 
 ## Deployment and data
 
@@ -90,20 +92,22 @@ volume. Restore Komodo's service list after rollback.
 
 ## Verification
 
-From Kizuna, check the shared name and retained alias:
+On the Photon host, check health. Then, on `nuc-mini`, query it from Kizuna
+through the URL in its environment:
 
 ```sh
 docker inspect --format '{{.State.Health.Status}}' photon
-docker exec kizuna-api curl --fail --silent http://photon:2322/status
-docker exec kizuna-api curl --fail --silent http://kizuna-geocoder:2322/status
+
+PHOTON=$(docker exec kizuna-api printenv WIDGET_GEOCODER_URL)
+docker exec kizuna-api curl --fail --silent "$PHOTON/status"
 docker exec kizuna-api curl --fail --silent --get \
   --data-urlencode 'q=1 Dr Carlton B Goodlett Pl, San Francisco' \
-  -d limit=1 http://photon:2322/api
+  -d limit=1 "$PHOTON/api"
 docker exec kizuna-api curl --fail --silent --get \
   --data-urlencode 'q=2-29-1 Dogenzaka, Shibuya, Tokyo' \
-  -d limit=1 http://photon:2322/api
+  -d limit=1 "$PHOTON/api"
 docker exec kizuna-api curl --fail --silent --get \
-  --data-urlencode 'q=Eiffel Tower, Paris' -d limit=1 http://photon:2322/api
+  --data-urlencode 'q=Eiffel Tower, Paris' -d limit=1 "$PHOTON/api"
 ```
 
 From both `dawarich_app` and `dawarich_sidekiq`, request `/status` and `/reverse`

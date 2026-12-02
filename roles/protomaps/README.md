@@ -1,7 +1,7 @@
 # Protomaps basemap runbook
 
 The `protomaps` role serves a Protomaps basemap archive and the matching font
-and sprite assets from `nuc-mini` at `https://maps.atelier.house`. Kizuna's
+and sprite assets from `ryzen` at `https://maps.atelier.house`. Kizuna's
 MapLibre map reads them cross-origin; clients make no requests to third-party
 hosts.
 
@@ -19,8 +19,12 @@ The current values are in [defaults](defaults/main.yml): the official
 
 ## Design
 
-nginx serves files from `/srv/protomaps`, mounted read-only, behind Traefik.
-nginx answers byte-range requests with `206 Partial Content`, `Content-Range`,
+nginx serves files from `/srv/protomaps`, mounted read-only, on
+`protomaps_host_port` (8070). Traefik on `nuc-mini` routes the public hostname
+to `protomaps_url` through a file route in
+[services-data.yml.j2](../traefik/templates/traefik/dynamic/services-data.yml.j2);
+the URL follows the `protomaps` inventory group. Deploy the traefik role after
+the service moves to another host. nginx answers byte-range requests with `206 Partial Content`, `Content-Range`,
 `Accept-Ranges: bytes`, and an ETag derived from the file's modification time
 and size. Compression is disabled, and the Traefik router has no `compress`
 middleware. Garage was not used: its CORS is set only through the S3
@@ -56,7 +60,7 @@ be downloaded again from the pinned sources.
    make -C deploy protomaps
    ```
 
-3. Download the archive on `nuc-mini`. The planet is about 139 GB. The script
+3. Download the archive on `ryzen`. The planet is about 139 GB. The script
    resumes a partial download when re-run, verifies the MD5 and the PMTiles
    structure, and only then renames the file into the served path:
 
@@ -115,7 +119,7 @@ the container.
    echo '<md5sum value>' | base64 -d | xxd -p
    ```
 
-3. Deploy the role, then run the fetch script on `nuc-mini` as in the first
+3. Deploy the role, then run the fetch script on `ryzen` as in the first
    deployment. Deploying before the download finishes is safe; the old archive
    remains at its own URL.
 4. Point the Kizuna map at the new URL. After clients have moved, delete the

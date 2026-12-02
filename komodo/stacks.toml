@@ -368,9 +368,9 @@ auto_update = false
 [[stack]]
 name = "musicbrainz"
 description = "MusicBrainz mirror"
-tags = ["homelab", "ansible", "nuc-mini", "media"]
+tags = ["homelab", "ansible", "ryzen", "media"]
 [stack.config]
-server = "NUC"
+server = "Ryzen"
 files_on_host = true
 run_directory = "/opt/docker/musicbrainz/upstream"
 file_paths = ["local/compose.merged.yml"]
@@ -734,9 +734,9 @@ auto_update = false
 [[stack]]
 name = "photon"
 description = "Shared worldwide Photon geocoder for Kizuna and Dawarich"
-tags = ["homelab", "ansible", "nuc-mini", "geo"]
+tags = ["homelab", "ansible", "ryzen", "geo"]
 [stack.config]
-server = "NUC"
+server = "Ryzen"
 files_on_host = true
 run_directory = "/opt/docker/photon"
 file_paths = ["compose.yaml"]
@@ -746,9 +746,9 @@ auto_update = false
 [[stack]]
 name = "valhalla"
 description = "Shared Valhalla router (US and Japan)"
-tags = ["homelab", "ansible", "nuc-mini", "geo"]
+tags = ["homelab", "ansible", "ryzen", "geo"]
 [stack.config]
-server = "NUC"
+server = "Ryzen"
 files_on_host = true
 run_directory = "/opt/docker/valhalla"
 file_paths = ["compose.yaml"]
@@ -758,9 +758,9 @@ auto_update = false
 [[stack]]
 name = "protomaps"
 description = "Protomaps basemap archive, fonts, and sprites at maps.atelier.house"
-tags = ["homelab", "ansible", "nuc-mini", "utility", "update-monitor"]
+tags = ["homelab", "ansible", "ryzen", "utility", "update-monitor"]
 [stack.config]
-server = "NUC"
+server = "Ryzen"
 files_on_host = true
 run_directory = "/opt/docker/protomaps"
 file_paths = ["compose.yaml"]
