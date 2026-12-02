@@ -1,9 +1,9 @@
 # Networks
 
 The `networks` role creates the shared Docker bridge networks on every Linux
-compute host: `proxy-network`, `backend-internal`, `shared-network`,
-`cibuild-network`, and `vpn-network`, plus the Minecraft networks on assigned
-hosts. It runs from [prerequisites.yml](../../deploy/prerequisites.yml) and
+compute host: `proxy-network`, `backend-internal`, `shared-network`, and
+`cibuild-network`, plus the Minecraft networks on assigned hosts. It runs from
+[prerequisites.yml](../../deploy/prerequisites.yml) and
 [minecraft.yml](../../deploy/minecraft.yml). See
 [Conventions: Networks and routing](../../CONVENTIONS.md#networks-and-routing)
 for which network a service joins.
