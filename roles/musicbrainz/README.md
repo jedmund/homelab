@@ -9,7 +9,7 @@ Upstream publishes the web service on `musicbrainz_web_port` (5000) on every
 host interface. Clients use `musicbrainz_url` from
 [group_vars/compute_servers/common.yml](../../group_vars/compute_servers/common.yml),
 which follows the `musicbrainz` inventory group. Traefik on `nuc-mini` routes
-`musicbrainz.atelier.house` there behind TinyAuth through a file route in
+`mb.atelier.house` there behind TinyAuth through a file route in
 [services-data.yml.j2](../traefik/templates/traefik/dynamic/services-data.yml.j2).
 The published port bypasses UFW, so any LAN client can query the API.
 

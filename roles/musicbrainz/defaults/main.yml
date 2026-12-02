@@ -18,7 +18,7 @@ musicbrainz_upstream_path: "{{ config_base }}/upstream"
 musicbrainz_expected_schema_sequence: 31
 
 # MusicBrainz web service (WS/2 endpoint)
-musicbrainz_domain: musicbrainz.atelier.house
+musicbrainz_domain: mb.atelier.house
 # musicbrainz_web_port is defined in group_vars/compute_servers/common.yml.
 
 # Image versions tracked in upstream's .env (override via vars when needed)

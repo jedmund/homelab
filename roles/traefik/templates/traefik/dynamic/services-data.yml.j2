@@ -5,10 +5,10 @@
 # variables are not in scope from the traefik role.
 http:
   routers:
-    # MusicBrainz mirror - musicbrainz.{{ traefik_domain }}. TinyAuth gates
+    # MusicBrainz mirror - mb.{{ traefik_domain }}. TinyAuth gates
     # the web UI; LAN clients use the published port directly.
     musicbrainz:
-      rule: "Host(`musicbrainz.{{ traefik_domain }}`)"
+      rule: "Host(`mb.{{ traefik_domain }}`)"
       service: musicbrainz
       middlewares:
         - tinyauth@file
