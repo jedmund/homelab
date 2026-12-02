@@ -34,9 +34,12 @@ services:
       - -listen-port
       - "2322"
     restart: {{ restart_policy }}
+    # Clients run on other hosts and use photon_url (group_vars). There is no
+    # Traefik route or public hostname. The jar does not run the image's index
+    # updater.
+    ports:
+      - "{{ photon_host_port }}:2322"
     networks:
-      # Kizuna uses backend; Dawarich uses shared. No host port or Traefik
-      # route is published. The jar does not run the image's index updater.
       backend:
         aliases:
           - kizuna-geocoder

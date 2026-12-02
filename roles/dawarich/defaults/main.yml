@@ -45,7 +45,7 @@ dawarich_smtp_starttls: "true"
 dawarich_smtp_authentication: plain
 
 # Shared worldwide Photon, deployed independently before Dawarich.
-dawarich_photon_api_host: "photon:2322"
+dawarich_photon_api_host: "{{ photon_server_ip }}:{{ photon_host_port }}"
 dawarich_photon_api_use_https: "false"
 
 # Dawarich secrets defined in vault:
