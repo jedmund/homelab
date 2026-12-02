@@ -132,10 +132,11 @@ results, and any authenticated workflows or external integrations not tested.
 ## Commits and pull requests
 
 When asked to publish, inspect remotes and use the requested destination. Push
-branches to the `atelier` remote (git.atelier.house) and open merge requests
-there with `glab`. The `origin` remote (GitHub) is a CI-maintained mirror: do
-not push to it manually or open pull requests against it. Opening an MR does
-not authorize merging it.
+branches to the `origin` remote (git.atelier.house, GitLab) and open merge
+requests there with `glab`. GitHub is a CI-maintained mirror published by the
+`mirror-to-github` job: do not push to it manually, open pull requests against
+it, or re-add a local GitHub remote. Opening an MR does not authorize merging
+it.
 
 1. Survey `git status`, `git diff`, `git diff --staged`, and the last five commits.
    Record the starting branch and intended review base.
