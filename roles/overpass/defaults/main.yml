@@ -1,0 +1,16 @@
+---
+stack_name: overpass
+config_base: "{{ docker_base_path }}/{{ stack_name }}"
+
+# Use the v-prefixed release tags. Older versions are rebuilt too, so the most
+# recently updated tag is not the newest version. The dispatcher in 0.7.60
+# rejects an option this image always passes and never starts.
+overpass_image: wiktorn/overpass-api:v0.7.62.11@sha256:c94f965a02f835abbe574109ff1a58498e5c96254a349e36ed4819467d10e027
+overpass_data_path: /srv/overpass
+# The image's overpass user.
+overpass_uid: 1000
+overpass_gid: 1000
+# Memory available to all running queries together, in bytes.
+overpass_space: 4294967296
+overpass_max_timeout: 30s
+overpass_fastcgi_processes: 4

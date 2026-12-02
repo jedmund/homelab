@@ -1,0 +1,42 @@
+# {{ ansible_managed }}
+name: {{ stack_name }}
+
+services:
+  overpass:
+    container_name: overpass
+    image: "{{ overpass_image }}"
+    restart: {{ restart_policy }}
+    environment:
+      # A finished database has init_done, so the image only serves it. If
+      # init_done is missing, init mode without a URL fails, where the default
+      # mode would clone the planet.
+      OVERPASS_MODE: init
+      OVERPASS_META: "no"
+      # No named-area queries; clients search by distance, box, or ID.
+      OVERPASS_USE_AREAS: "false"
+      # Clients share one address and may repeat a query.
+      OVERPASS_ALLOW_DUPLICATE_QUERIES: "yes"
+      OVERPASS_RATE_LIMIT: "0"
+      OVERPASS_SPACE: "{{ overpass_space }}"
+      OVERPASS_MAX_TIMEOUT: "{{ overpass_max_timeout }}"
+      OVERPASS_FASTCGI_PROCESSES: "{{ overpass_fastcgi_processes }}"
+      # There is no OVERPASS_DIFF_URL, so the update loop only sleeps.
+      OVERPASS_UPDATE_SLEEP: "86400"
+    # Clients on other hosts use overpass_url (group_vars). There is no Traefik
+    # route or public hostname.
+    ports:
+      - "{{ overpass_host_port }}:80"
+    volumes:
+      - {{ overpass_data_path }}:/db
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://localhost/api/interpreter?data=%5Bout:json%5D;node(1);out;"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+      start_interval: 5s
+    logging:
+      driver: {{ logging_driver }}
+      options:
+        max-size: {{ logging_max_size }}
+        max-file: {{ logging_max_file }}

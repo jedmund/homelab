@@ -221,6 +221,9 @@
 - import_playbook: valhalla.yml
   tags: [valhalla, geo]
 
+- import_playbook: overpass.yml
+  tags: [overpass, geo]
+
 - import_playbook: kizuna.yml
   tags: [kizuna]
 

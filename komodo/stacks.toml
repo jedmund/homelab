@@ -768,6 +768,18 @@ poll_for_updates = false
 auto_update = false
 
 [[stack]]
+name = "overpass"
+description = "OpenStreetMap feature queries (US and Japan)"
+tags = ["homelab", "ansible", "ryzen", "geo"]
+[stack.config]
+server = "Ryzen"
+files_on_host = true
+run_directory = "/opt/docker/overpass"
+file_paths = ["compose.yaml"]
+poll_for_updates = false
+auto_update = false
+
+[[stack]]
 name = "kiwix"
 description = "Offline Wikipedia at wiki.atelier.house"
 tags = ["homelab", "ansible", "ryzen", "utility"]
