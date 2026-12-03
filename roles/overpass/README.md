@@ -14,7 +14,8 @@ object ID. `overpass_space` limits the memory of all running queries together.
 
 The container needs write access to `/srv/overpass` for its dispatcher sockets
 and shared files. There is no update feed: the image follows one feed, and the
-two regions have separate ones. Rebuild instead, about monthly. Nothing on
+two regions have separate ones. [Geo refresh](../geo_refresh/README.md) rebuilds it twice a month
+once its timer is enabled; the manual steps below are the fallback. Nothing on
 `ryzen` is backed up (see [Backup](../backup/README.md)).
 
 ## Build or refresh the database
@@ -22,8 +23,8 @@ two regions have separate ones. Rebuild instead, about monthly. Nothing on
 [`files/overpass_build.sh`](files/overpass_build.sh) downloads the Geofabrik
 extracts if `pbf/` does not have them, merges them, and streams the result into
 `update_database`. Messages such as `Way ... used in relation ... not found` are
-expected for extracts. A Hawaii test took under a minute and 1.2 GB; a full
-build has not been measured.
+expected for extracts. On 2026-12-02 a full build on max took 2 h 14 min, while
+a Valhalla build ran for part of that time, and produced 51 GB.
 
 1. On max, copy the script into a new scratch directory and run it under `tmux`
    with the image from `overpass_image`:

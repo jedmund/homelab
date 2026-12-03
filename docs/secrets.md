@@ -380,6 +380,17 @@ Configure the Healthchecks check for `0 3 * * *` UTC with six hours of grace.
 The role requires both values and renders them as `0600` Docker secret files.
 See the [MusicBrainz runbook](../roles/musicbrainz/README.md).
 
+### group_vars/geo_refresh/vault.yml
+
+| Variable | Description |
+| --- | --- |
+| `geo_refresh_healthchecks_url` | Dedicated Healthchecks.io ping URL for the Overpass and Valhalla refresh job |
+
+Configure the Healthchecks check for `0 1 1,15 * *` in `America/Los_Angeles` with
+24 hours of grace. The role requires the value before it enables the timer. The
+SSH key that max uses to reach ryzen is generated on max and is not in the vault.
+See the [geo refresh runbook](../roles/geo_refresh/README.md).
+
 ### group_vars/multi_scrobbler/vault.yml
 
 | Variable | Description |

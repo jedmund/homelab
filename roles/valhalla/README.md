@@ -60,10 +60,11 @@ plus 141 MB of admin and timezone databases. On nuc-mini, Valhalla answered
 A four-leg 3.3 km loop and a two-leg 2.7 km route took 20–70 ms, including
 with eight requests at once.
 
-The 2026-10-16 tiles have no elevation data, so walking time is a flat rate
-and steep routes are underestimated. `router_build.sh` now adds elevation; it
-takes effect once a new build is copied to ryzen. The grades are stored in the
-routing tiles, so ryzen does not need the elevation files.
+`router_build.sh` adds elevation, and tiles with it have been live since
+2026-12-02. That build took about 36 minutes on max, of which the elevation
+download was 4 and the grades 3. It used 35 GB of elevation tiles (1,420) and
+produced a 25.2 GB tile archive. The grades are stored in the routing tiles, so
+ryzen does not need the elevation files.
 
 Elevation also changes which path is chosen. Pedestrian costing defaults to
 `use_hills: 0.5`, which can take a longer path to avoid a climb. A test build of
@@ -80,8 +81,8 @@ the direct path can send `costing_options.pedestrian.use_hills: 1`.
 
 ### Build or refresh the tiles
 
-Build the tiles on max, then copy them to ryzen. Refresh when map data is
-noticeably stale or after a Valhalla upgrade that changes the tile format
+[Geo refresh](../geo_refresh/README.md) does this twice a month once its timer is
+enabled. By hand, build the tiles on max, then copy them to ryzen, for example after a Valhalla upgrade that changes the tile format
 (read the release notes).
 
 [`files/router_build.sh`](files/router_build.sh) runs the build. It downloads
@@ -98,8 +99,7 @@ extracts with duplicate OSM IDs, and these two do not overlap. The admin
 `NOT NULL constraint failed` errors are expected for a non-planet build.
 
 1. On max, copy the script into a new scratch directory with at least 120 GB
-   free, plus room for the elevation tiles (allow another 150 GB; a full build
-   with elevation has not been measured), and run it under `tmux` or `nohup` with the image from
+   free, plus 35 GB for the elevation tiles, and run it under `tmux` or `nohup` with the image from
    `valhalla_image`:
 
    ```sh
