@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+# {{ ansible_managed }}
+# Receive a dataset from max on stdin and swap it into service.
+#
+# Input: one line naming the service, then a tar of the dataset with a SHA256SUMS
+# file. This is the only command the geo-refresh SSH key can run, as root through
+# sudo, so the input chooses nothing but the service name. The tar is extracted
+# and verified as the geo-refresh user, then given to the service's user.
+#
+# The new data must answer the test queries and be newer than the old data.
+# Otherwise the old data is put back. One previous copy is kept.
+set -euo pipefail
+umask 022
+# The sender may disconnect. A swap must still finish or be undone.
+trap '' HUP PIPE
+# Writing to a closed SSH connection would kill docker compose mid-swap, so all
+# output goes to the journal. The sender gets only the exit status.
+exec > >(logger -t geo-receive) 2>&1
+
+SRV=${GEO_RECEIVE_SRV:-/srv}
+COMPOSE_ROOT=${GEO_RECEIVE_COMPOSE_ROOT:-{{ docker_base_path }}}
+LOCK=${GEO_RECEIVE_LOCK:-/run/lock/geo-receive.lock}
+MIN_FREE_KIB={{ geo_refresh_receiver_min_free_gib * 1024 * 1024 }}
+
+say() {
+  echo "$*"
+}
+
+exec 9>"$LOCK"
+flock -n 9 || { say "another transfer is active"; exit 1; }
+
+IFS= read -r -n 16 service || true
+case $service in
+  valhalla)
+    data=$SRV/{{ geo_refresh_valhalla_data_path | basename }}
+    owner={{ geo_refresh_valhalla_uid }}:{{ geo_refresh_valhalla_gid }}
+    url=http://127.0.0.1:{{ valhalla_host_port }}
+    ;;
+  overpass)
+    data=$SRV/{{ geo_refresh_overpass_data_path | basename }}
+    owner={{ geo_refresh_overpass_uid }}:{{ geo_refresh_overpass_gid }}
+    url=http://127.0.0.1:{{ overpass_host_port }}
+    ;;
+  *)
+    say "unknown service"
+    exit 64
+    ;;
+esac
+staging=$data-staging
+previous=$data-previous
+failed=$data-failed
+swapping=false
+
+compose() {
+  (cd "$COMPOSE_ROOT/$service" && docker compose "$@") </dev/null
+}
+
+start_and_check() {
+  compose up -d --wait --wait-timeout 180 >&2 && geo-check "$service" "$url"
+}
+
+# On any failure: undo a swap that was not verified, then drop the new data.
+finish() {
+  local status=$?
+  trap - EXIT
+  set +e
+  if [ "$swapping" = true ]; then
+    say "$service: restoring the previous data"
+    compose stop >&2
+    # $previous was removed before the swap, so it exists only if data moved.
+    if [ -e "$previous" ]; then
+      [ ! -e "$data" ] || mv "$data" "$failed"
+      mv "$previous" "$data"
+    fi
+    if start_and_check >/dev/null; then
+      say "$service: the previous data is serving again"
+      rm -rf "$failed"
+    else
+      say "$service: ROLLBACK FAILED, the service needs attention"
+    fi
+    [ "$status" -ne 0 ] || status=1
+  fi
+  rm -rf "$staging"
+  exit "$status"
+}
+
+# An earlier run may have been cut off by a power loss between two renames.
+if [ ! -e "$data" ] && [ -e "$previous" ]; then
+  say "$service: an interrupted swap left no data; restoring the previous copy"
+  mv "$previous" "$data"
+  compose up -d --wait --wait-timeout 180 >&2 || true
+fi
+[ -d "$data" ] || { say "$service: not deployed, $data is missing"; exit 1; }
+
+trap finish EXIT
+rm -rf "$staging" "$failed"
+free=$(df -Pk "$SRV" | awk 'NR == 2 { print $4 }')
+if [ "$free" -lt "$MIN_FREE_KIB" ]; then
+  say "$service: not enough free disk space"
+  exit 1
+fi
+
+say "$service: receiving"
+receiver={{ geo_refresh_receiver_user }}
+install -d -o "$receiver" -g "$receiver" -m 0755 "$staging"
+unprivileged() {
+  setpriv --reuid "$receiver" --regid "$receiver" --clear-groups -- "$@"
+}
+unprivileged tar -C "$staging" --no-same-owner -xf -
+if [ -n "$(find "$staging" ! -type f ! -type d -print -quit)" ]; then
+  say "$service: unexpected file type in the transfer"
+  exit 1
+fi
+# The manifest must cover every file, so a truncated one cannot pass.
+(
+  cd "$staging" &&
+  [ "$(grep -c . SHA256SUMS)" -eq "$(find . -type f ! -name SHA256SUMS | grep -c .)" ] &&
+  unprivileged sha256sum -c SHA256SUMS
+) || { say "$service: checksum verification failed"; exit 1; }
+rm "$staging/SHA256SUMS"
+chown -R "$owner" "$staging"
+
+# A service that is already broken has no timestamp; let the new data replace it.
+before=$(geo-check "$service" "$url") || before=0
+
+say "$service: swapping"
+rm -rf "$previous"
+swapping=true
+compose stop >&2
+mv "$data" "$previous"
+mv "$staging" "$data"
+if ! after=$(start_and_check); then
+  say "$service: the new data failed its checks"
+  exit 1
+fi
+if [ "$after" -le "$before" ]; then
+  say "$service: the new data ($after) is not newer than the old ($before)"
+  exit 1
+fi
+swapping=false
+say "$service: OK, data $before -> $after"

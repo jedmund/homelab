@@ -1,0 +1,57 @@
+---
+# These tasks run on the serving host, over Ansible's own verified connection.
+- name: Configure the serving host
+  delegate_to: "{{ geo_refresh_receiver }}"
+  block:
+    - name: Read the serving host's SSH host key
+      ansible.builtin.slurp:
+        src: /etc/ssh/ssh_host_ed25519_key.pub
+      register: geo_refresh_host_key
+
+    - name: Install the query check for the receiver
+      ansible.builtin.copy:
+        src: geo-check
+        dest: /usr/local/bin/geo-check
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Install the receiver script
+      ansible.builtin.template:
+        src: geo-receive.sh.j2
+        dest: /usr/local/sbin/geo-receive
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Create the restricted transfer user
+      ansible.builtin.user:
+        name: "{{ geo_refresh_receiver_user }}"
+        system: true
+        create_home: true
+        home: "/var/lib/{{ geo_refresh_receiver_user }}"
+        shell: /bin/sh
+
+    # The empty argument list ("") forbids any arguments.
+    - name: Permit only the receiver through sudo
+      ansible.builtin.copy:
+        content: "{{ geo_refresh_receiver_user }} ALL=(root) NOPASSWD: /usr/local/sbin/geo-receive \"\"\n"
+        dest: /etc/sudoers.d/geo-refresh
+        mode: '0440'
+        validate: /usr/sbin/visudo -cf %s
+
+    # ansible_host alone would be the delegated host's own address here.
+    - name: Authorize the restricted transfer key
+      ansible.posix.authorized_key:
+        user: "{{ geo_refresh_receiver_user }}"
+        key: "{{ geo_refresh_public_key.content | b64decode | trim }}"
+        key_options: 'restrict,from="{{ hostvars[inventory_hostname].ansible_host }}",command="sudo /usr/local/sbin/geo-receive"'
+        exclusive: true
+      when: not ansible_check_mode
+
+- name: Pin the serving host's SSH host key
+  ansible.builtin.copy:
+    content: "{{ geo_refresh_receiver_address }} {{ (geo_refresh_host_key.content | b64decode).split()[:2] | join(' ') }}\n"
+    dest: /etc/geo-refresh/known_hosts
+    owner: "{{ geo_refresh_user }}"
+    mode: '0600'

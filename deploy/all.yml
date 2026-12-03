@@ -224,6 +224,9 @@
 - import_playbook: overpass.yml
   tags: [overpass, geo]
 
+- import_playbook: geo_refresh.yml
+  tags: [geo_refresh, geo]
+
 - import_playbook: kizuna.yml
   tags: [kizuna]
 

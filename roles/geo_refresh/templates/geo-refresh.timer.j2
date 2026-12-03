@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Refresh the geo data twice a month
+
+[Timer]
+OnCalendar={{ geo_refresh_schedule }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,86 @@
+#!/usr/bin/python3 -I
+"""Query a Valhalla or Overpass server and print the age of its data.
+
+  geo-check valhalla|overpass <base-url>
+
+Exits 0 and prints a Unix timestamp only if every test query gives a plausible
+answer. Used on max before a copy and on ryzen after a swap.
+"""
+import datetime
+import json
+import sys
+import urllib.parse
+import urllib.request
+
+TIMEOUT = 30
+
+
+def fetch(url, data=None, headers=None):
+    request = urllib.request.Request(url, data=data, headers=headers or {})
+    with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+        return json.load(response)
+
+
+def walk(base, start, end):
+    body = {
+        "locations": [{"lat": lat, "lon": lon} for lat, lon in (start, end)],
+        "costing": "pedestrian",
+        "costing_options": {"pedestrian": {"use_hills": 1}},
+        "directions_type": "none",
+    }
+    result = fetch(
+        base + "/route", json.dumps(body).encode(), {"Content-Type": "application/json"}
+    )
+    return result["trip"]["summary"]
+
+
+def valhalla(base):
+    for label, start, end in (
+        ("San Francisco", (37.7793, -122.4193), (37.7955, -122.3937)),
+        ("Tokyo", (35.6596, 139.6987), (35.6717, 139.7032)),
+    ):
+        length = walk(base, start, end)["length"]
+        if not 0.5 < length < 10:
+            raise ValueError(f"{label} walk is {length} km")
+    # Without elevation data both directions take the same time.
+    low, high = (21.2843, -157.7985), (21.2990, -157.7850)
+    up, down = walk(base, low, high)["time"], walk(base, high, low)["time"]
+    if up < down * 1.2:
+        raise ValueError(f"Honolulu climb takes {up} s up and {down} s down")
+    return int(fetch(base + "/status")["tileset_last_modified"])
+
+
+def overpass(base):
+    for label, minimum, query in (
+        ("Shimokitazawa cafes", 10, "nwr(around:800,35.66,139.67)[amenity=cafe];"),
+        (
+            "Dolores Park toilets and water",
+            1,
+            'nwr(around:400,37.7596,-122.4269)[amenity~"^(toilets|drinking_water)$"];',
+        ),
+    ):
+        data = urllib.parse.urlencode(
+            {"data": f"[out:json][timeout:20];{query}out tags center;"}
+        ).encode()
+        result = fetch(base + "/api/interpreter", data)
+        if len(result["elements"]) < minimum:
+            raise ValueError(f"{label}: {len(result['elements'])} results")
+    stamp = result["osm3s"]["timestamp_osm_base"].replace("Z", "+00:00")
+    return int(datetime.datetime.fromisoformat(stamp).timestamp())
+
+
+def main():
+    checks = {"valhalla": valhalla, "overpass": overpass}
+    if len(sys.argv) != 3 or sys.argv[1] not in checks:
+        print(__doc__, file=sys.stderr)
+        return 64
+    try:
+        print(checks[sys.argv[1]](sys.argv[2].rstrip("/")))
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"geo-check {sys.argv[1]}: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

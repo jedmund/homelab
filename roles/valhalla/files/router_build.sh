@@ -48,7 +48,8 @@ for extract in $EXTRACTS; do
 done
 
 valhalla() {
-  docker run --rm --user "$(id -u):$(id -g)" -v "$SCRATCH:/data" \
+  docker run --rm --init --name valhalla-build \
+    --cpu-shares "${CPU_SHARES:-1024}" --user "$(id -u):$(id -g)" -v "$SCRATCH:/data" \
     -v "$ELEVATION_DIR:/elevation" -w /data "$IMAGE" "$@"
 }
 

@@ -1,0 +1,6 @@
+---
+- name: Deploy the geo data refresh job
+  hosts: geo_refresh
+  become: true
+  roles:
+    - geo_refresh
