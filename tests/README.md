@@ -6,6 +6,7 @@ the Compose plugin:
 
 ```sh
 python3 tests/test_maintenance.py
+python3 tests/test_geo_refresh.py
 python3 tests/test_compose_task_order.py
 python3 tests/test_ai_access.py
 python3 tests/test_logging.py
@@ -32,6 +33,10 @@ check mode, and removal of an optional service.
 The maintenance tests cover BentoPDF image/health configuration and Renovate
 discovery, backup freshness and required artifacts, NFS archive
 divergence, Prowlarr SQLite integrity failure, and temporary-file cleanup.
+
+The geo refresh tests run the rendered build and receive scripts with fake
+commands. They check that a failed build or check is not sent, that a bad
+transfer never stops a service, and that a failed or stale swap is undone.
 
 The AI access tests render both GPU modes, published bindings, and empty and
 populated firewall allowlists with disposable values. They also check firewall
