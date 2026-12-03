@@ -44,7 +44,8 @@ for extract in $EXTRACTS; do
 done
 
 overpass() {
-  docker run --rm --user "$(id -u):$(id -g)" --entrypoint bash \
+  docker run --rm --init --name overpass-build \
+    --cpu-shares "${CPU_SHARES:-1024}" --user "$(id -u):$(id -g)" --entrypoint bash \
     -v "$SCRATCH:/scratch" "$IMAGE" -euo pipefail -c "$@"
 }
 
