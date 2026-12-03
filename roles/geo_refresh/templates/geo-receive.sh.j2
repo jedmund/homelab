@@ -115,7 +115,7 @@ fi
 (
   cd "$staging" &&
   [ "$(grep -c . SHA256SUMS)" -eq "$(find . -type f ! -name SHA256SUMS | grep -c .)" ] &&
-  unprivileged sha256sum -c --quiet SHA256SUMS >&2
+  unprivileged sha256sum -c SHA256SUMS
 ) || { say "$service: checksum verification failed"; exit 1; }
 rm "$staging/SHA256SUMS"
 chown -R "$owner" "$staging"
