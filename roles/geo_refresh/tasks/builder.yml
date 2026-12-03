@@ -1,0 +1,62 @@
+---
+- name: Create geo refresh directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - {path: "{{ geo_refresh_root }}", owner: "{{ geo_refresh_user }}", mode: '0755'}
+    - {path: /usr/local/lib/geo-refresh, owner: root, mode: '0755'}
+    - {path: /etc/geo-refresh, owner: "{{ geo_refresh_user }}", mode: '0700'}
+
+- name: Install the build scripts and query check
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/usr/local/lib/geo-refresh/{{ item | basename }}"
+    owner: root
+    group: root
+    mode: '0755'
+  loop:
+    - "{{ role_path }}/../overpass/files/overpass_build.sh"
+    - "{{ role_path }}/../valhalla/files/router_build.sh"
+    - geo-check
+
+- name: Install the refresh script
+  ansible.builtin.template:
+    src: geo-refresh.sh.j2
+    dest: /usr/local/sbin/geo-refresh
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Install the Healthchecks URL
+  ansible.builtin.copy:
+    content: "{{ geo_refresh_healthchecks_url }}\n"
+    dest: /etc/geo-refresh/healthchecks_url
+    owner: "{{ geo_refresh_user }}"
+    mode: '0600'
+  no_log: true
+
+- name: Create the dedicated transfer key if absent
+  ansible.builtin.command:
+    argv: [ssh-keygen, -q, -t, ed25519, -N, '', -C, geo-refresh, -f, /etc/geo-refresh/id_ed25519]
+    creates: /etc/geo-refresh/id_ed25519
+  become: true
+  become_user: "{{ geo_refresh_user }}"
+  no_log: true
+
+- name: Read the transfer public key
+  ansible.builtin.slurp:
+    src: /etc/geo-refresh/id_ed25519.pub
+  register: geo_refresh_public_key
+  when: not ansible_check_mode
+
+- name: Install the refresh units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: '0644'
+  loop:
+    - geo-refresh.service
+    - geo-refresh.timer

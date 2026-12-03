@@ -1,0 +1,35 @@
+---
+# Enable only after a supervised run; see README.md.
+geo_refresh_timer_enabled: false
+# Two-week schedule in the host's time zone. systemd has no "every 14 days"
+# calendar rule, so this uses two dates a month.
+geo_refresh_schedule: "*-*-01,15 01:00:00"
+# Dedicated Healthchecks.io ping URL - defined in vault
+geo_refresh_healthchecks_url: ""
+
+geo_refresh_root: /var/lib/geo-refresh
+geo_refresh_user: "{{ ansible_user }}"
+geo_refresh_threads: 16
+# Docker's default is 1024; other containers win when the CPU is contended.
+geo_refresh_cpu_shares: 256
+geo_refresh_check_port: 18097
+geo_refresh_builder_min_free_gib: 300
+# Room for the incoming copy beside the live and previous ones.
+geo_refresh_receiver_min_free_gib: 200
+geo_refresh_timeout: 12h
+
+# The host that serves the data.
+geo_refresh_receiver: "{{ groups['overpass'] | first }}"
+geo_refresh_receiver_address: "{{ hostvars[geo_refresh_receiver].ansible_host }}"
+geo_refresh_receiver_user: geo-refresh
+
+# Images, paths, and owners come from the serving roles, so a new pin there
+# reaches the builder on the next deployment of this role.
+geo_refresh_overpass_image: "{{ geo_refresh_overpass.overpass_image }}"
+geo_refresh_overpass_data_path: "{{ geo_refresh_overpass.overpass_data_path }}"
+geo_refresh_overpass_uid: "{{ geo_refresh_overpass.overpass_uid }}"
+geo_refresh_overpass_gid: "{{ geo_refresh_overpass.overpass_gid }}"
+geo_refresh_valhalla_image: "{{ geo_refresh_valhalla.valhalla_image }}"
+geo_refresh_valhalla_data_path: "{{ geo_refresh_valhalla.valhalla_data_path }}"
+geo_refresh_valhalla_uid: "{{ hostvars[geo_refresh_receiver].puid }}"
+geo_refresh_valhalla_gid: "{{ hostvars[geo_refresh_receiver].pgid }}"

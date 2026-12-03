@@ -1,0 +1,29 @@
+---
+- name: Require a Healthchecks URL for scheduled runs
+  ansible.builtin.assert:
+    that: geo_refresh_healthchecks_url | length > 0
+    fail_msg: >-
+      geo_refresh_healthchecks_url must be set in
+      group_vars/geo_refresh/vault.yml before the timer is enabled.
+  when: geo_refresh_timer_enabled | bool
+
+- name: Load the serving roles' settings
+  ansible.builtin.include_vars:
+    file: "{{ role_path }}/../{{ item }}/defaults/main.yml"
+    name: "geo_refresh_{{ item }}"
+  loop:
+    - overpass
+    - valhalla
+
+- name: Install the builder
+  ansible.builtin.import_tasks: builder.yml
+
+- name: Install the receiver
+  ansible.builtin.import_tasks: receiver.yml
+
+- name: Set the refresh timer state
+  ansible.builtin.systemd_service:
+    name: geo-refresh.timer
+    enabled: "{{ geo_refresh_timer_enabled | bool }}"
+    state: "{{ geo_refresh_timer_enabled | bool | ternary('started', 'stopped') }}"
+    daemon_reload: true

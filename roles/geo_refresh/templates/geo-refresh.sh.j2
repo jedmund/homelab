@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+# {{ ansible_managed }}
+# Rebuild the Overpass and Valhalla data from current Geofabrik extracts, test
+# each result here, and send it to ryzen. The services are independent: a failure
+# in one does not stop the other, but the run is reported as failed.
+set -uo pipefail
+
+ROOT=${GEO_REFRESH_ROOT:-{{ geo_refresh_root }}}
+LIB=${GEO_REFRESH_LIB:-/usr/local/lib/geo-refresh}
+CONFIG=${GEO_REFRESH_CONFIG:-/etc/geo-refresh}
+MIN_FREE_KIB={{ geo_refresh_builder_min_free_gib * 1024 * 1024 }}
+OVERPASS_IMAGE='{{ geo_refresh_overpass_image }}'
+VALHALLA_IMAGE='{{ geo_refresh_valhalla_image }}'
+CHECK_PORT={{ geo_refresh_check_port }}
+CHECK_NAME=geo-refresh-check
+
+# Container CPU priority. The unit's own limits do not reach Docker containers.
+export CPU_SHARES={{ geo_refresh_cpu_shares }}
+export THREADS={{ geo_refresh_threads }}
+export ELEVATION_DIR=$ROOT/elevation
+
+failures=()
+
+say() {
+  echo "geo-refresh: $*"
+}
+
+healthchecks_url=
+if [ -r "$CONFIG/healthchecks_url" ]; then
+  IFS= read -r healthchecks_url <"$CONFIG/healthchecks_url" || true
+  healthchecks_url=${healthchecks_url%/}
+fi
+
+ping() {
+  [ -n "$healthchecks_url" ] || return 0
+  curl -fsS -m 10 --retry 3 -o /dev/null "$healthchecks_url$1" ||
+    say "WARNING: Healthchecks ping failed"
+}
+
+cleanup() {
+  # The build containers outlive a killed docker client.
+  docker rm -f "$CHECK_NAME" overpass-build valhalla-build >/dev/null 2>&1 || true
+  rm -rf "$ROOT/overpass" "$ROOT/valhalla"
+}
+
+# A stop or timeout must report a failure, not leave the check waiting.
+interrupted() {
+  trap - TERM INT
+  say "FAILED: interrupted"
+  cleanup
+  ping /fail
+  exit 1
+}
+
+serve_overpass() {
+  docker run -d --name "$CHECK_NAME" -p "127.0.0.1:$CHECK_PORT:80" \
+    -e OVERPASS_MODE=init -e OVERPASS_META=no -e OVERPASS_USE_AREAS=false \
+    -e OVERPASS_ALLOW_DUPLICATE_QUERIES=yes -e OVERPASS_RATE_LIMIT=0 \
+    -e OVERPASS_UPDATE_SLEEP=86400 \
+    -v "$ROOT/overpass/out:/db" "$OVERPASS_IMAGE"
+}
+
+serve_valhalla() {
+  docker run -d --name "$CHECK_NAME" --user "$(id -u):$(id -g)" \
+    -p "127.0.0.1:$CHECK_PORT:8002" -v "$ROOT/valhalla/out:/data:ro" \
+    "$VALHALLA_IMAGE" bash -ec '
+      valhalla_build_config --mjolnir-tile-extract /data/valhalla_tiles.tar \
+        --mjolnir-admin /data/admins.sqlite \
+        --mjolnir-timezone /data/timezones.sqlite \
+        --httpd-service-listen tcp://0.0.0.0:8002 > /tmp/valhalla.json
+      exec valhalla_service /tmp/valhalla.json 4'
+}
+
+check_build() {
+  local service=$1 ok=1 _attempt
+  docker rm -f "$CHECK_NAME" >/dev/null 2>&1 || true
+  "serve_$service" >/dev/null || return 1
+  for _attempt in $(seq 1 30); do
+    if "$LIB/geo-check" "$service" "http://127.0.0.1:$CHECK_PORT"; then
+      ok=0
+      break
+    fi
+    sleep "${GEO_REFRESH_RETRY_SECONDS:-5}"
+  done
+  # A clean stop: Overpass removes its sockets from the database directory.
+  docker stop -t 60 "$CHECK_NAME" >/dev/null || ok=1
+  docker rm -f "$CHECK_NAME" >/dev/null 2>&1 || true
+  return "$ok"
+}
+
+send() {
+  local service=$1
+  (
+    cd "$ROOT/$service/out" &&
+    find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum >SHA256SUMS
+  ) || return 1
+  { echo "$service" && tar -C "$ROOT/$service/out" -cf - .; } |
+    ssh -T -i "$CONFIG/id_ed25519" -o BatchMode=yes -o IdentitiesOnly=yes \
+      -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$CONFIG/known_hosts" \
+      -o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
+      '{{ geo_refresh_receiver_user }}@{{ geo_refresh_receiver_address }}'
+}
+
+refresh() {
+  local service=$1 script=$2 image=$3
+  say "$service: building"
+  "$LIB/$script" "$ROOT/$service" "$image" || { failures+=("$service build"); return; }
+  say "$service: checking"
+  check_build "$service" || { failures+=("$service check"); return; }
+  say "$service: sending"
+  send "$service" || { failures+=("$service transfer"); return; }
+  say "$service: done"
+}
+
+trap interrupted TERM INT
+exec 9>"$ROOT/lock"
+flock -n 9 || { say "another run is active"; exit 1; }
+ping /start
+# Nothing from an earlier run is reused except the elevation tiles.
+cleanup
+mkdir -p "$ROOT/overpass" "$ROOT/valhalla/pbf" "$ELEVATION_DIR"
+
+free=$(df -Pk "$ROOT" | awk 'NR == 2 { print $4 }')
+if [ "$free" -lt "$MIN_FREE_KIB" ]; then
+  failures+=("free disk space")
+else
+  refresh overpass overpass_build.sh "$OVERPASS_IMAGE"
+  # One download serves both builds. If it is missing, Valhalla's build retries.
+  ln "$ROOT"/overpass/pbf/*.osm.pbf "$ROOT/valhalla/pbf/" 2>/dev/null || true
+  rm -rf "$ROOT/overpass"
+  refresh valhalla router_build.sh "$VALHALLA_IMAGE"
+fi
+cleanup
+
+if [ -n "${failures[*]:-}" ]; then
+  say "FAILED: $(IFS=,; echo "${failures[*]}")"
+  ping /fail
+  exit 1
+fi
+say "OK"
+ping ""

@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Rebuild and publish the Overpass and Valhalla data
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User={{ geo_refresh_user }}
+ExecStart=/usr/local/sbin/geo-refresh
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec={{ geo_refresh_timeout }}
+TimeoutStopSec=5min
