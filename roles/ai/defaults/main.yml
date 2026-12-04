@@ -139,6 +139,40 @@ ai_models:
     aliases:
       - "qwen3.8:27b-humanlike"
 
+  # Qwen4 35B MoE (3B active per token), multimodal, 1M native context.
+  # Unsloth UD-Q8_K_XL: MoE decode reads only the active experts, so the
+  # larger quant costs little throughput. The GGUF is two shards under a
+  # per-model subdirectory (Unsloth names quant folders generically, so a
+  # top-level UD-Q8_K_XL/ would collide with other repos). The second
+  # shard holds only the per-layer n-gram ("engram") table, Q8_0 at this
+  # quant (~22 GB); llama-server finds it next to the first shard.
+  #
+  # -ot per_layer_token_embd=CPU keeps that table in system RAM rather
+  # than VRAM, as Unsloth's run guide does, leaving ~40 GB of weights on
+  # the GPU. MTP is built into every Qwen4 quant; Unsloth recommends draft
+  # depth 2 (deeper drafts measured slower). If output turns garbled,
+  # drop the --spec-* flags first. Only 10 of the 40 layers keep a KV
+  # cache (2 KV heads x 256 dims, plus a 128-dim indexer key), so q8_0 KV
+  # is roughly 12 KB per token: -c 2097152 --parallel 2 gives two slots
+  # at the full 1M native context for an estimated ~24 GB of KV on top
+  # of ~40 GB of weights. Estimate only; live footprint not yet measured,
+  # so check nvidia-smi on first load before raising it. Sampling is
+  # the model card's thinking-mode set. Needs a llama.cpp build with
+  # ggml-org/llama.cpp#33626 (Qwen4 support).
+  - name: qwen4-flash
+    file: Qwen4-35B-A3B/UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf
+    group: chat
+    args: >-
+      -ngl 999 -c 2097152 --parallel 2 --flash-attn on
+      --cache-type-k q8_0 --cache-type-v q8_0
+      -ot per_layer_token_embd=CPU
+      --mmproj /models/Qwen4-35B-A3B/mmproj-F16.gguf
+      --spec-type draft-mtp --spec-draft-n-max 2
+      --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+      --jinja
+    aliases:
+      - "qwen4:35b-a3b"
+
   # Different lineage from Qwen: Google's top-of-Arena open dense
   # model. Multimodal (text+image), 256K context. Sampling per Google's
   # recommended values; no MTP variant available upstream. Bumped to
