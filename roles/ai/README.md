@@ -255,8 +255,11 @@ The Qwen3.8 entries are also the Qwen3.5-lineage hybrid architecture
 knows it. Same symptom and same fix: an unknown-architecture or
 unknown-flag error at load means the image is stale.
 
-Without `--jinja` the chat template and tool-calling break for Gemma 4
-and Qwen3.8.
+The `qwen4-flash` entry needs a build with Qwen4 support
+(ggml-org/llama.cpp#33626). Same symptom and same fix.
+
+Without `--jinja` the chat template and tool-calling break for Gemma 4,
+Qwen3.8 and Qwen4.
 
 ## First-time deploy
 
