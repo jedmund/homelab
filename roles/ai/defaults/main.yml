@@ -157,8 +157,9 @@ ai_models:
   # at the full 1M native context for an estimated ~24 GB of KV on top
   # of ~40 GB of weights. Estimate only; live footprint not yet measured,
   # so check nvidia-smi on first load before raising it. Sampling is
-  # the model card's thinking-mode set. Needs a llama.cpp build with
-  # ggml-org/llama.cpp#33626 (Qwen4 support).
+  # the model card's thinking-mode set. Needs llama.cpp b12969 or newer
+  # (ggml-org/llama.cpp#33626); older builds fail with "unknown
+  # pre-tokenizer type: 'qwen4'".
   - name: qwen4-flash
     file: Qwen4-35B-A3B/UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf
     group: chat

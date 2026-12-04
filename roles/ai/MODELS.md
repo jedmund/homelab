@@ -159,9 +159,12 @@ second costs disk only.
 - **Notes**: The MTP head is in every quant (the repo's separate `MTP/`
   file is not needed). The entry runs `--spec-type draft-mtp
   --spec-draft-n-max 2`, Unsloth's recommended depth. If replies come
-  back garbled, remove the `--spec-*` flags first. Needs llama.cpp with
-  ggml-org/llama.cpp#33626; the 2026-11-20 llama-swap image (build 12464)
-  includes it. Smaller or larger n-gram tables from the repo's `engram/`
+  back garbled, remove the `--spec-*` flags first. Needs llama.cpp
+  b12969 or newer (ggml-org/llama.cpp#33626). Older builds that know the
+  `qwen4exp` architecture still fail at load with `unknown pre-tokenizer
+  type: 'qwen4'`; build 12949 (the `llama-swap:cuda` image of 2026-12-03)
+  is one of them. Check with `docker exec llama-swap /app/llama-server
+  --version` and pull a newer image if the build is below 12969. Smaller or larger n-gram tables from the repo's `engram/`
   folder can be swapped in with `--ple`; see the upstream
   `engram/README.md`. Sampling uses the model card's thinking-mode
   values. Thinking effort is `high` by default; send
