@@ -128,6 +128,48 @@ second costs disk only.
   `chat_template_kwargs: {"enable_thinking": false}` for direct replies.
   Upstream checksums are in the repo's `SHA256SUMS`.
 
+### qwen4-flash: Qwen4 MoE, on trial
+
+- **Files** (all under `Qwen4-35B-A3B/`, ~63 GB):
+  - Weights: `UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00001-of-00002.gguf`
+    (~40.5 GB)
+  - N-gram table: `UD-Q8_K_XL/Qwen4-35B-A3B-UD-Q8_K_XL-00002-of-00002.gguf`
+    (~21.8 GB, Q8_0)
+  - mmproj: `mmproj-F16.gguf` (~0.9 GB)
+- **Source**: `unsloth/Qwen4-35B-A3B-GGUF`
+- **Pull** (from `/mnt/storage/models/ai/`):
+  - `hf download unsloth/Qwen4-35B-A3B-GGUF --include "UD-Q8_K_XL/*" --include "mmproj-F16.gguf" --local-dir ./Qwen4-35B-A3B/`
+  - Give each pattern its own `--include`. With `hf` 2.4, a second value
+    after one `--include` is read as an explicit filename, and the
+    pattern is then ignored.
+- **Why**: Qwen4 MoE (35B total, 3B active, plus a 20B-value n-gram
+  embedding table), multimodal, 1M native context. Q8_K_XL because MoE
+  decode reads only the active experts, so the larger quant is close to
+  free in throughput. Added alongside `qwen3.8` for comparison; it is not
+  a consumer default.
+- **VRAM**: live footprint not yet measured. `-ot per_layer_token_embd=CPU`
+  keeps the ~22 GB n-gram table in system RAM, so roughly 40 GB of
+  weights plus KV go to the GPU. Qwen4 alternates three Gated DeltaNet
+  blocks with one sparse-attention block, so only 10 of 40 layers keep a
+  KV cache (2 KV heads x 256 dims plus a 128-dim indexer key, roughly
+  12 KB per token at q8_0). `-c 2097152 --parallel 2` gives two slots at
+  the full 1M native context, estimated at ~24 GB of KV on top of the
+  weights, ~65-70 GB on the 96 GB split-mode card. Confirm with
+  `nvidia-smi` on first load.
+- **Notes**: The MTP head is in every quant (the repo's separate `MTP/`
+  file is not needed). The entry runs `--spec-type draft-mtp
+  --spec-draft-n-max 2`, Unsloth's recommended depth. If replies come
+  back garbled, remove the `--spec-*` flags first. Needs llama.cpp
+  b12969 or newer (ggml-org/llama.cpp#33626). Older builds that know the
+  `qwen4exp` architecture still fail at load with `unknown pre-tokenizer
+  type: 'qwen4'`; build 12949 (the `llama-swap:cuda` image of 2026-12-03)
+  is one of them. Check with `docker exec llama-swap /app/llama-server
+  --version` and pull a newer image if the build is below 12969. Smaller or larger n-gram tables from the repo's `engram/`
+  folder can be swapped in with `--ple`; see the upstream
+  `engram/README.md`. Sampling uses the model card's thinking-mode
+  values. Thinking effort is `high` by default; send
+  `chat_template_kwargs: {"enable_thinking": false}` for direct replies.
+
 ### gemma4: different lineage from Qwen
 
 - **Files**:
